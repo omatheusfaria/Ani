@@ -102,19 +102,30 @@ Cada etapa termina com uma entrega e uma parada para aprovação. Faça um commi
   - data da banca, no formato "XX DE XXXX DE XXXX" (16 pt, negrito).
   O modelo não tem a linha do curso; não acrescentar.
 
-**Estrutura sugerida** (ajustar ao tempo da banca na Etapa 1):
+**Orientação do orientador** (conversa com o autor, 01/12/2026): a apresentação mostra o que foi feito no projeto, organizada em **introdução, objetivo, metodologia e resultados**. Requisitos e diagramas entram ("Tem que colocar os requisitos, diagramas, essas coisas tudo então?" — "Sim").
 
+**Estrutura sugerida**, agrupada nas quatro partes pedidas (ajustar ao tempo da banca na Etapa 1):
+
+*Abertura*
 1. Capa
-2. Problema de pesquisa e hipótese
-3. Objetivos
-4. O jogo: premissa e os cinco atos (Quadro 1)
-5. Metodologia: Cascata e ferramentas
-6. Levantamento de requisitos: elicitação e números (RF, RNF, RN, UC)
+
+*Introdução*
+2. Tema e problema de pesquisa, com a hipótese
+3. O jogo: premissa e os cinco atos (Quadro 1)
+
+*Objetivo*
+4. Objetivo geral e objetivos específicos
+
+*Metodologia* (o que foi feito)
+5. Cascata e ferramentas
+6. Levantamento de requisitos: elicitação e números (31 RF, 6 RNF, 8 RN, 17 UC)
 7. Casos de uso (Figura 2)
 8. Diagrama de classes (Figura 3)
 9. Comportamento: atividades, estados e sequência (Figuras 4 a 8, com uma ou duas em destaque)
 10. DER (Figura 9)
-11. Por que o protótipo em Three.js (decisão de prazo) e sua arquitetura
+11. Protótipo: por que Three.js (decisão de prazo) e arquitetura
+
+*Resultados*
 12. Protótipo: o quarto, o celular e o escuro (capturas)
 13. Protótipo: a memória do parque (capturas)
 14. Demonstração (ao vivo ou vídeo)
@@ -122,7 +133,9 @@ Cada etapa termina com uma entrega e uma parada para aprovação. Faça um commi
 16. Portabilidade: resultados dos testes
 17. Métricas: Pontos de Caso de Uso (2.851 h)
 18. Proposta comercial
-19. Considerações finais e trabalhos futuros
+
+*Fechamento*
+19. Considerações finais e trabalhos futuros (curto; o orientador não citou esta parte, então pode ser fundida ao slide 20 se faltar tempo)
 20. Agradecimento e perguntas
 
 Slides reserva, depois do 20, para perguntas prováveis:
@@ -139,7 +152,7 @@ Slides reserva, depois do 20, para perguntas prováveis:
 3. Data e local da banca (a data vai na capa). Haverá computador e internet na sala?
 4. A demonstração será ao vivo, por vídeo ou pelos dois (vídeo como plano B)?
 5. Como Matheus e Miguel dividem a fala?
-6. Há orientação do professor sobre o conteúdo da apresentação, como seções obrigatórias ou limite de slides?
+6. ~~Há orientação do professor sobre o conteúdo?~~ Respondido: introdução, objetivo, metodologia e resultados, com requisitos e diagramas (seção 6). Falta saber se há limite de slides.
 7. Título e subtítulo da capa. No TG, o título é só "Ani". O modelo espera "TÍTULO: subtítulo"; o subtítulo precisa ser definido pelo autor, não inventado.
 
 ## 8. Regras de trabalho
