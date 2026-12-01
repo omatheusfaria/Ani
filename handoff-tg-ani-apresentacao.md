@@ -4,6 +4,19 @@ Data: 01/12/2026. Autores: Matheus Faria de Souza Junior (GitHub `omatheusfaria`
 
 > **Antes de começar:** leia este arquivo inteiro e carregue as skills listadas na seção 3. Trabalhe **uma etapa por vez** (seção 5) e pare no fim de cada uma para o autor aprovar.
 
+## 0. Data da banca
+
+**Sábado, 5 de dezembro de 2026, às 9h.** Orientador: Leonardo. Examinadores: Alexandre e Adriano (nomes como estão na escala da Fatec, sem sobrenome). A banca seguinte no mesmo dia começa às 10h, então apresentação e perguntas cabem em menos de uma hora.
+
+Como há poucos dias, as etapas ficam assim:
+
+| Dia | Etapas |
+|---|---|
+| Qua, 2/12 | 0 (decisões), 1 (roteiro) e 2 (conteúdo, em três blocos) |
+| Qui, 3/12 | 3 (visual) e 4 (montagem, em três blocos) |
+| Sex, 4/12 | 5 (mídia e vídeo da demonstração), 6 (fechamento e PDF) e ensaio cronometrado com os dois autores |
+| Sáb, 5/12 | Chegar antes, testar o .pptx, o PDF e o vídeo no computador da sala |
+
 ## 1. Objetivo
 
 Montar a apresentação do TG para a banca, em **PowerPoint (.pptx)**, a partir do texto já aprovado. A apresentação resume o TG; ela **não muda o TG**. O `tg-ani.md` não é editado nesta tarefa.
@@ -149,7 +162,7 @@ Slides reserva, depois do 20, para perguntas prováveis:
 
 1. Quanto tempo a banca dá para a apresentação, e quanto tempo de perguntas?
 2. ~~A Fatec tem modelo de slides?~~ Respondido: sim, `tg-modelo-slides-v20220607.ppt` (seção 6).
-3. Data e local da banca (a data vai na capa). Haverá computador e internet na sala?
+3. ~~Data da banca~~ Respondido: 5/12/2026, às 9h (na capa: "05 DE DEZEMBRO DE 2026"). Falta saber o local e se haverá computador e internet na sala.
 4. A demonstração será ao vivo, por vídeo ou pelos dois (vídeo como plano B)?
 5. Como Matheus e Miguel dividem a fala?
 6. ~~Há orientação do professor sobre o conteúdo?~~ Respondido: introdução, objetivo, metodologia e resultados, com requisitos e diagramas (seção 6). Falta saber se há limite de slides.
