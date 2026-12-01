@@ -62,7 +62,7 @@ Montar a apresentação do TG para a banca, em **PowerPoint (.pptx)**, a partir 
 | Conteúdo dos slides e notas do apresentador | `docs/apresentacao/conteudo.md` | Versionado; é a fonte do .pptx, como o `tg-ani.md` é a fonte do .docx |
 | Apresentação | `entrega/apresentacao/TG-Ani-banca.pptx` | `entrega/` não é versionada |
 | PDF de segurança | `entrega/apresentacao/TG-Ani-banca.pdf` | Exportado do PowerPoint |
-| Vídeo da demonstração (plano B) | `entrega/apresentacao/demo.mp4` | Gravado pelo autor |
+| Vídeo da demonstração | `entrega/apresentacao/demo.mp4` | Gravado pelo autor |
 
 **Regra principal:** o texto dos slides nasce no `conteudo.md`, que o autor aprova. Edições feitas direto no .pptx devem voltar para o `conteudo.md`, como já se faz com o .docx.
 
@@ -72,12 +72,12 @@ Cada etapa termina com uma entrega e uma parada para aprovação. Faça um commi
 
 | Etapa | O que fazer | Entrega | Parada |
 |---|---|---|---|
-| 0. Decisões | Confirmar com o autor os pontos da seção 7 | Respostas registradas no topo do `roteiro.md` | Autor responde |
+| 0. Decisões | Conferir com o autor os pontos ainda abertos da seção 7 (demonstração e divisão da fala têm proposta pronta) | Respostas registradas no topo do `roteiro.md` | Autor responde |
 | 1. Roteiro | Lista de slides: título, mensagem principal em uma frase, seção/quadro/figura do TG de origem, tempo previsto e quem fala (Matheus ou Miguel) | `roteiro.md` | Autor aprova a ordem e o tempo |
 | 2. Conteúdo | Texto de cada slide (título e até 3 a 5 itens curtos) e notas do apresentador, em blocos: slides 1–7, 8–13, 14–fim | `conteudo.md`, um bloco por vez | Autor aprova cada bloco |
 | 3. Visual | Partir do modelo da Fatec (seção 6), sem mexer no cabeçalho de logos. Definir tamanhos de fonte e o uso das duas cores de apoio. Montar 3 slides de amostra: capa, slide de texto e slide de diagrama | `TG-Ani-banca.pptx` com 3 slides e as imagens renderizadas | Autor aprova o visual |
 | 4. Montagem | Gerar o .pptx completo **por bloco**, renderizar e conferir cada bloco antes do próximo. Rodar o `revisor-slides-tg` | .pptx completo e relatório do revisor | Autor revisa |
-| 5. Mídia | Recortar ou ampliar os diagramas que ficarem ilegíveis; inserir as capturas; preparar o slide da demonstração (link do jogo e vídeo de plano B) | .pptx atualizado e `demo.mp4` | Autor confere legibilidade |
+| 5. Mídia | Recortar ou ampliar os diagramas que ficarem ilegíveis; inserir as capturas; preparar o slide da demonstração (vídeo principal e link do jogo para mostrar ao vivo, se pedirem) | .pptx atualizado e `demo.mp4` | Autor confere legibilidade |
 | 6. Fechamento | Slides reserva com perguntas prováveis da banca; revisão final com o `revisor-slides-tg`; exportar o PDF de segurança; cronometrar um ensaio | .pptx final, PDF e tempo medido | Autor aprova |
 
 ## 6. Regras da apresentação
@@ -109,7 +109,7 @@ Cada etapa termina com uma entrega e uma parada para aprovação. Faça um commi
 - **Capa**, que segue o slide 1 do modelo, centralizada, em Arial preto:
   - FACULDADE DE TECNOLOGIA DE FRANCA / "Dr. THOMAZ NOVELINO" (18 pt, negrito);
   - nomes dos autores no lugar de "XXXX": Matheus Faria de Souza Junior e Miguel Kelton Rocha (18 pt);
-  - título do TG (18 pt, negrito) e subtítulo (18 pt);
+  - título do TG: ANI אֲנִי (18 pt, negrito). O trabalho não tem subtítulo: a linha de subtítulo do modelo ("Estudo de caso em uma empresa de Franca, SP") é apagada, e o rótulo "TÍTULO DO TRABALHO DE GRADUAÇÃO:" é trocado pelo próprio título;
   - Orientador: Prof. Me. Leonardo Henrique Raiz (14 pt; só o rótulo em negrito);
   - FRANCA/SP (16 pt, negrito);
   - data da banca, no formato "XX DE XXXX DE XXXX" (16 pt, negrito).
@@ -117,7 +117,17 @@ Cada etapa termina com uma entrega e uma parada para aprovação. Faça um commi
 
 **Orientação do orientador** (conversa com o autor, 01/12/2026): a apresentação mostra o que foi feito no projeto, organizada em **introdução, objetivo, metodologia e resultados**. Requisitos e diagramas entram ("Tem que colocar os requisitos, diagramas, essas coisas tudo então?" — "Sim").
 
-**Estrutura sugerida**, agrupada nas quatro partes pedidas (ajustar ao tempo da banca na Etapa 1):
+**Tempo:** não há duração oficial conhecida. Monte a versão principal para **20 minutos** e marque os slides que só entram numa versão de **30 minutos** (coluna "versão" no `roteiro.md`). Com a banca das 9h e a seguinte às 10h, 20 minutos deixam tempo folgado para as perguntas. Distribuição de referência:
+
+| Parte | 20 min | 30 min |
+|---|---|---|
+| Introdução | 3 | 4 |
+| Objetivo | 1 | 1,5 |
+| Metodologia (requisitos e diagramas) | 7 | 10 |
+| Resultados (protótipo, demonstração, métricas, proposta) | 7 | 11 |
+| Fechamento | 2 | 3,5 |
+
+**Estrutura sugerida**, agrupada nas quatro partes pedidas. Os itens marcados com (30) entram só na versão de 30 minutos; na de 20, o conteúdo deles é fundido ao slide anterior ou vai para os slides reserva:
 
 *Abertura*
 1. Capa
@@ -134,16 +144,16 @@ Cada etapa termina com uma entrega e uma parada para aprovação. Faça um commi
 6. Levantamento de requisitos: elicitação e números (31 RF, 6 RNF, 8 RN, 17 UC)
 7. Casos de uso (Figura 2)
 8. Diagrama de classes (Figura 3)
-9. Comportamento: atividades, estados e sequência (Figuras 4 a 8, com uma ou duas em destaque)
+9. Comportamento: atividades, estados e sequência (Figuras 4 a 8, com uma em destaque na versão de 20 minutos e duas ou três na de 30)
 10. DER (Figura 9)
 11. Protótipo: por que Three.js (decisão de prazo) e arquitetura
 
 *Resultados*
 12. Protótipo: o quarto, o celular e o escuro (capturas)
-13. Protótipo: a memória do parque (capturas)
+13. Protótipo: a memória do parque (capturas) (30)
 14. Demonstração (ao vivo ou vídeo)
 15. Atendimento dos requisitos (14 / 7 / 10)
-16. Portabilidade: resultados dos testes
+16. Portabilidade: resultados dos testes (30; na versão de 20, uma linha no slide 15)
 17. Métricas: Pontos de Caso de Uso (2.851 h)
 18. Proposta comercial
 
@@ -160,13 +170,20 @@ Slides reserva, depois do 20, para perguntas prováveis:
 
 ## 7. Pendências para a Etapa 0 (perguntar ao autor)
 
-1. Quanto tempo a banca dá para a apresentação, e quanto tempo de perguntas?
+1. ~~Tempo~~ Sem duração oficial conhecida. Decisão: versão principal de 20 minutos, com slides extras para chegar a 30 (seção 6). Se o orientador informar um tempo, ajustar.
 2. ~~A Fatec tem modelo de slides?~~ Respondido: sim, `tg-modelo-slides-v20220607.ppt` (seção 6).
-3. ~~Data da banca~~ Respondido: 5/12/2026, às 9h (na capa: "05 DE DEZEMBRO DE 2026"). Falta saber o local e se haverá computador e internet na sala.
-4. A demonstração será ao vivo, por vídeo ou pelos dois (vídeo como plano B)?
-5. Como Matheus e Miguel dividem a fala?
-6. ~~Há orientação do professor sobre o conteúdo?~~ Respondido: introdução, objetivo, metodologia e resultados, com requisitos e diagramas (seção 6). Falta saber se há limite de slides.
-7. Título e subtítulo da capa. No TG, o título é só "Ani". O modelo espera "TÍTULO: subtítulo"; o subtítulo precisa ser definido pelo autor, não inventado.
+3. ~~Data e equipamento~~ Respondido: 5/12/2026, às 9h (na capa: "05 DE DEZEMBRO DE 2026"). A apresentação roda no notebook do Matheus ou do Miguel, com internet. Checklist do dia:
+   - .pptx, PDF e vídeo da demonstração copiados no notebook **e** num pendrive (não depender da internet para os slides);
+   - adaptador HDMI e carregador;
+   - testar o notebook no projetor da sala antes das 9h, com o modo de apresentação e as notas;
+   - notificações desligadas e abas pessoais fechadas;
+   - o protótipo baixa o Three.js da internet: se a rede falhar, usar o vídeo.
+4. Demonstração: ainda sem decisão do autor. Recomendação adotada: **vídeo curto como demonstração principal** (1 a 2 minutos, gravado na Etapa 5 a partir do roteiro do jogo: celular, quarto no escuro, luz, gaveta, parque), porque controla o tempo e não depende da rede nem do desempenho do notebook (a meta de 60 quadros por segundo do RNF001 não foi medida). O jogo fica aberto numa aba para mostrar ao vivo se a banca pedir.
+5. Divisão da fala: ainda sem decisão. Proposta para o roteiro, a ser confirmada pelos dois: um autor apresenta Introdução, Objetivo e Metodologia (requisitos e diagramas); o outro apresenta o protótipo, os Resultados e o Fechamento. Cada um fala cerca de 10 minutos na versão de 20.
+6. ~~Há orientação do professor sobre o conteúdo?~~ Respondido: introdução, objetivo, metodologia e resultados, com requisitos e diagramas (seção 6). Limite de slides desconhecido; a versão de 20 minutos fica em torno de 17 slides.
+7. ~~Subtítulo~~ Respondido: o trabalho não tem subtítulo. A capa leva só o título (seção 6).
+
+Ainda vale perguntar ao orientador quanto tempo há para apresentar. Se ele responder antes da Etapa 1, use o tempo dele no lugar dos 20 minutos.
 
 ## 8. Regras de trabalho
 
