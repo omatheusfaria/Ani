@@ -26,6 +26,7 @@ Montar a apresentação do TG para a banca, em **PowerPoint (.pptx)**, a partir 
   - diagramas (Figuras 1 a 9): `entrega/figuras/fig01…fig09` e `docs/bpmn/ani-bpmn.png`. Os originais `.drawio` estão em `docs/`;
   - capturas do protótipo (Figuras 10 a 25): `docs/capturas/fig10…fig25`;
   - protótipo jogável: código em `jogo/`, publicado no GitHub Pages.
+- **Modelo de slides da Fatec:** `entrega/apresentacao/modelo/tg-modelo-slides-v20220607.ppt` (formato antigo, original da Fatec). Ao lado está uma cópia convertida para .pptx pelo LibreOffice (`…-convertido.pptx`). O ideal é o autor abrir o .ppt no PowerPoint e salvar como `tg-modelo-slides-v20220607.pptx`, que fica mais fiel; até lá, use a cópia convertida. Detalhes do modelo na seção 6.
 
 ## 3. Ferramentas
 
@@ -34,7 +35,7 @@ Montar a apresentação do TG para a banca, em **PowerPoint (.pptx)**, a partir 
 | Ferramenta | Para quê |
 |---|---|
 | Skill `tg-ani-documentacao` | Canon do projeto: grafias, atos, protagonista, Unreal × protótipo em Three.js. Carregar antes de escrever qualquer slide. |
-| Skill `apresentacao-banca-tg-ani` | Regras da apresentação: estrutura, limite de texto por slide, de onde tirar cada número e conferências. Ela é criada nesta sessão; se não estiver salva, siga a seção 6 deste handoff. |
+| Skill `apresentacao-banca-tg-ani` | Regras da apresentação: estrutura, limite de texto por slide, de onde tirar cada número, modelo da Fatec e conferências. Já está salva; em caso de diferença com este handoff, vale o handoff, que é mais recente. |
 | Skill `pptx` | Gerar e editar o arquivo .pptx e renderizar os slides em imagem para conferir. |
 | Skill `pdf-reading` | Ler o `entrega/TG-Ani.pdf` quando precisar da versão paginada. |
 | Agente `revisor-slides-tg` (`.claude/agents/`) | Revisor que só lê: confere números, canon, citações e excesso de texto nos slides. Rodar no fim das etapas 4 e 6. O arquivo foi criado em `docs/apresentacao/revisor-slides-tg.md`; se ainda não estiver em `.claude/agents/`, peça ao autor para movê-lo, porque a pasta `.claude` não aceita escrita remota. |
@@ -61,7 +62,7 @@ Cada etapa termina com uma entrega e uma parada para aprovação. Faça um commi
 | 0. Decisões | Confirmar com o autor os pontos da seção 7 | Respostas registradas no topo do `roteiro.md` | Autor responde |
 | 1. Roteiro | Lista de slides: título, mensagem principal em uma frase, seção/quadro/figura do TG de origem, tempo previsto e quem fala (Matheus ou Miguel) | `roteiro.md` | Autor aprova a ordem e o tempo |
 | 2. Conteúdo | Texto de cada slide (título e até 3 a 5 itens curtos) e notas do apresentador, em blocos: slides 1–7, 8–13, 14–fim | `conteudo.md`, um bloco por vez | Autor aprova cada bloco |
-| 3. Visual | Definir o modelo (da Fatec, se houver, ou próprio), as fontes e as cores. Montar 3 slides de amostra: capa, slide de texto e slide de diagrama | `TG-Ani-banca.pptx` com 3 slides e as imagens renderizadas | Autor aprova o visual |
+| 3. Visual | Partir do modelo da Fatec (seção 6), sem mexer no cabeçalho de logos. Definir tamanhos de fonte e o uso das duas cores de apoio. Montar 3 slides de amostra: capa, slide de texto e slide de diagrama | `TG-Ani-banca.pptx` com 3 slides e as imagens renderizadas | Autor aprova o visual |
 | 4. Montagem | Gerar o .pptx completo **por bloco**, renderizar e conferir cada bloco antes do próximo. Rodar o `revisor-slides-tg` | .pptx completo e relatório do revisor | Autor revisa |
 | 5. Mídia | Recortar ou ampliar os diagramas que ficarem ilegíveis; inserir as capturas; preparar o slide da demonstração (link do jogo e vídeo de plano B) | .pptx atualizado e `demo.mp4` | Autor confere legibilidade |
 | 6. Fechamento | Slides reserva com perguntas prováveis da banca; revisão final com o `revisor-slides-tg`; exportar o PDF de segurança; cronometrar um ensaio | .pptx final, PDF e tempo medido | Autor aprova |
@@ -86,13 +87,20 @@ Cada etapa termina com uma entrega e uma parada para aprovação. Faça um commi
   - diagrama grande ganha um slide só para ele ou um recorte ampliado da parte comentada;
   - texto da figura legível no fundo da sala, com cerca de 18 pt equivalentes no mínimo.
 - **Citações:** a apresentação mostra só as citações essenciais, no formato do TG (por exemplo, "(PRESSMAN; MAXIM, 2016)"). Um slide final de referências traz só as obras citadas nos slides.
-- **Capa:**
-  - Fatec Franca "Dr. Thomaz Novelino";
-  - Tecnologia em Análise e Desenvolvimento de Sistemas;
-  - título;
-  - autores: Matheus Faria de Souza Junior e Miguel Kelton Rocha;
-  - orientador: Prof. Me. Leonardo Henrique Raiz;
-  - Franca/SP, 2026.
+- **Modelo da Fatec** (`tg-modelo-slides-v20220607`), que vale para todos os slides:
+  - formato 16:9 (33,87 × 19,05 cm), fundo branco;
+  - cabeçalho fixo no slide mestre: logo da Fatec Franca à esquerda e logos do Centro Paula Souza e do Governo do Estado à direita (de 0,66 a 3,5 cm do topo). Não mover, não cobrir e não recolorir;
+  - conteúdo abaixo de 3,6 cm do topo, com margem lateral de 1,7 cm;
+  - fonte Arial, texto em preto. O modelo não traz cores de destaque. Se precisar de uma, use as dos próprios logos: azul-ardósia `#415561` (Fatec) e vermelho `#B01419` (CPS), com moderação;
+  - o modelo tem só um layout ("Default"): os slides de conteúdo são o slide 2 do modelo (cabeçalho e área em branco) com título e conteúdo colocados por cima.
+- **Capa**, que segue o slide 1 do modelo, centralizada, em Arial preto:
+  - FACULDADE DE TECNOLOGIA DE FRANCA / "Dr. THOMAZ NOVELINO" (18 pt, negrito);
+  - nomes dos autores no lugar de "XXXX": Matheus Faria de Souza Junior e Miguel Kelton Rocha (18 pt);
+  - título do TG (18 pt, negrito) e subtítulo (18 pt);
+  - Orientador: Prof. Me. Leonardo Henrique Raiz (14 pt; só o rótulo em negrito);
+  - FRANCA/SP (16 pt, negrito);
+  - data da banca, no formato "XX DE XXXX DE XXXX" (16 pt, negrito).
+  O modelo não tem a linha do curso; não acrescentar.
 
 **Estrutura sugerida** (ajustar ao tempo da banca na Etapa 1):
 
@@ -127,11 +135,12 @@ Slides reserva, depois do 20, para perguntas prováveis:
 ## 7. Pendências para a Etapa 0 (perguntar ao autor)
 
 1. Quanto tempo a banca dá para a apresentação, e quanto tempo de perguntas?
-2. A Fatec tem modelo de slides obrigatório ou recomendado?
-3. Data e local da banca. Haverá computador e internet na sala?
+2. ~~A Fatec tem modelo de slides?~~ Respondido: sim, `tg-modelo-slides-v20220607.ppt` (seção 6).
+3. Data e local da banca (a data vai na capa). Haverá computador e internet na sala?
 4. A demonstração será ao vivo, por vídeo ou pelos dois (vídeo como plano B)?
 5. Como Matheus e Miguel dividem a fala?
 6. Há orientação do professor sobre o conteúdo da apresentação, como seções obrigatórias ou limite de slides?
+7. Título e subtítulo da capa. No TG, o título é só "Ani". O modelo espera "TÍTULO: subtítulo"; o subtítulo precisa ser definido pelo autor, não inventado.
 
 ## 8. Regras de trabalho
 
