@@ -3,7 +3,7 @@ import { damp, clamp, ease, lerp } from '../engine/tween.js';
 import { ANI_SPRITE } from '../chars/ani.js';
 
 // ===============================================================
-// Final do Capítulo 1: a volta na roda-gigante.
+// Final do parque (Ato I): a volta na roda-gigante.
 //
 //   1. plano de baixo: a roda inteira acesa, a gôndola delas subindo
 //   2. dentro da gôndola: as duas de perfil, frente a frente

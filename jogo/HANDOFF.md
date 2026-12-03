@@ -204,7 +204,7 @@ js/scenes/quarto.js     Cena 1 (23:47), em etapas:
                         em 1ª pessoa o feixe de luar é atenuado (fpVolK)
 js/scenes/cinema.js     luz do quarto: luar volumétrico em meia resolução + blur, cone do lustre,
                         sombra da Ani (sprite), poeira
-js/scenes/parque.js     Capítulo 1 (ParkScene)
+js/scenes/parque.js     Ato I, fase do parque (ParkScene)
                           intro: flash → cartão → grua → tirinha → cortina → cena da cabine (folhas ANI/MALU_CABINE)
                                  → conversa em balões pretos
                                  → "Eu guardei."
@@ -250,7 +250,7 @@ js/scenes/parkfood.js   comidas (algodão-doce, pipoca, churros, maçã do amor)
 js/scenes/minigames.js  3 minigames com HUD próprio (retratos com placar, munição, força, tempo, miras):
                           baloes (dardos, mira que balança, Malu joga depois), latas (força + física),
                           pescaria (anzol na hora em que a argolinha passa, 25 s). padMode 'aim' no controle
-js/scenes/wheelride.js  final do Capítulo 1: volta na roda-gigante. Cabine detalhada pendurada na gôndola 0
+js/scenes/wheelride.js  final do parque (Ato I): volta na roda-gigante. Cabine detalhada pendurada na gôndola 0
                         (na frente dos aros), closes alternados, a roda para no alto, plano de costas
                         (sprites de costas em canvas) com a cidade acesa, estrela cadente, "CONTINUA"
 js/scenes/parkfx.js     passe composite do parque:
@@ -258,7 +258,7 @@ js/scenes/parkfx.js     passe composite do parque:
                           névoa de profundidade
                           desfoque de fundo (DOF)
                         partículas (addPoints): mariposas, poeira, vapor
-admin/index.html        atalhos; grupo "CAPÍTULO 1 · O PARQUE" (parque, parque-livre, parque-roda)
+admin/index.html        atalhos; grupo "ATO I · O PARQUE, UM ANO ANTES" (parque, parque-livre, parque-roda)
 ```
 
 ## História / continuidade
@@ -269,10 +269,10 @@ admin/index.html        atalhos; grupo "CAPÍTULO 1 · O PARQUE" (parque, parque
   Acha a tirinha da cabine na gaveta.
 - Tirinha: data **12.10.25** (domingo, Dia das Crianças). Recibo: "outubro do ano passado".
   Ingressos de um show de **março**, nunca usados (gancho futuro).
-- Capítulo 1: no parque, um ano antes. A Malu disse "Eu pago o algodão-doce, você paga a roda-gigante".
+- Ato I, fase do parque (um ano antes). A Malu disse "Eu pago o algodão-doce, você paga a roda-gigante".
   Termina na roda-gigante: a Malu convida para o show de março (MOTH), "Eu compro os ingressos",
   a Ani promete. Lá no alto, de costas, vendo a cidade. Narração: "Eu nunca fui naquele show."
-  (os ingressos nunca usados da gaveta). Próximo: Capítulo 2 / volta ao presente.
+  (os ingressos nunca usados da gaveta). Próximo: volta ao presente (resto do Ato I).
 - Livros na estante: paródias sérias ("Um pedaço" = One Piece etc.). Datas sempre antigas (6+ meses).
 
 ## Pendências e ideias

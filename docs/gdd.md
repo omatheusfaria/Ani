@@ -123,7 +123,7 @@ Os atos marcam etapas narrativas da jornada, e não grandes mudanças visuais. A
 
 A narrativa de **Ani** é organizada em cinco atos. Cada ato corresponde a uma transformação filosófica e emocional, com linguagem visual, sonora e mecânica próprias.
 
-No jogo, cada ato é apresentado como um capítulo (o Ato I aparece como "Capítulo 1") e se divide em fases, que podem se passar no presente ou dentro de uma memória.
+No jogo, cada ato é apresentado com o próprio nome (o cartão da memória do parque mostra "Ato I") e se divide em fases, que podem se passar no presente ou dentro de uma memória.
 
 *→ Formalizado em RF012 — Progressão por atos filosóficos e RN002 — Progressão fixa entre atos (docs/requisitos/requisitos-funcionais.md; docs/requisitos/regras-de-negocio.md).*
 

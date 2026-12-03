@@ -41,9 +41,9 @@ Opções: Iniciar, Continuar, Configurações (som, tamanho dos pixels, tela che
 6. **O flash:** com a foto em tela cheia, o flash da cabine carrega e estoura a tela de branco —
    e o jogo vai para a noite em que a foto foi tirada.
 
-**Capítulo 1: o parque, um ano antes (`js/scenes/parque.js`)**
+**Ato I: o parque, um ano antes (`js/scenes/parque.js`)**
 1. **Saindo da cabine:** o branco do flash assenta e vira a noite do parque (domingo, 12 de outubro, 19:42).
-   Cartão do capítulo, faixas de cinema, a câmera recua e revela o parque. A máquina imprime a tirinha,
+   Cartão do ato, faixas de cinema, a câmera recua e revela o parque. A máquina imprime a tirinha,
    a cortina abre e a Malu e a Ani saem. A conversa é em **balões pretos em cima da cabeça**; termina
    com a narração "Eu guardei." na caixa de baixo.
 2. **Rua das barracas (livre):** pipoca, algodão-doce, pescaria (patinhos girando), cabine de fotos, argola,
@@ -51,7 +51,7 @@ Opções: Iniciar, Continuar, Configurações (som, tamanho dos pixels, tela che
    a bilheteria da roda-gigante. Ao fundo: carrossel girando, lona de circo, quiosques, gente passando,
    a roda-gigante com lâmpadas em onda, árvores, a cidade, estrelas e a lua. A Malu acompanha a Ani e
    comenta algumas barracas.
-3. **Bilheteria:** a câmera sobe até a roda-gigante e o capítulo "continua".
+3. **Bilheteria:** a câmera sobe até a roda-gigante e o ato "continua".
 
 Luz do parque (`js/scenes/parkfx.js`): halo de cada lâmpada na névoa calculado de forma exata (liso, sem
 serrilhado), névoa de profundidade, desfoque no fundo (as lâmpadas longe viram bolinhas) e partículas
@@ -82,7 +82,7 @@ js/scenes/room.js       o quarto: monta tudo, luzes, luminária de plasma, gavet
 js/scenes/furniture.js  móveis (cama, criado-mudo, escrivaninha, guarda-roupa, estante, cortina, mochila)
 js/scenes/papers.js     ingressos, recibo e bilhete (papéis texturizados)
 js/scenes/cinema.js     luz de cinema do quarto (feixes de luar, cone do lustre, poeira)
-js/scenes/parque.js     Capítulo 1: o parque (cutscene da cabine, conversa, andar livre, final)
+js/scenes/parque.js     Ato I: o parque (cutscene da cabine, conversa, andar livre, final)
 js/scenes/park.js       o parque: barracas, jogos, roda-gigante, carrossel, céu, gente, lâmpadas
 js/scenes/parkfx.js     luz de cinema do parque (halos na névoa, profundidade de campo, partículas)
 js/phone/app.js         o app de rede social
@@ -109,7 +109,7 @@ assets/fonts/           Pixelify Sans e Tiny5 (licença OFL)
 
 Abra http://localhost:5500/admin, entre com o usuário e a senha combinados e escolha onde começar:
 menu, celular, perfil da Malu, bateria acabando, levantando da cama, quarto no escuro, quarto com luz,
-gaveta ou o Capítulo 1. Também dá para cair direto em cada detalhe do quarto: estante, criado-mudo,
+gaveta ou o parque (Ato I). Também dá para cair direto em cada detalhe do quarto: estante, criado-mudo,
 mochila, papéis no chão, travesseiro e cortina. Também tem um botão para apagar o save.
 O login dura até fechar a aba. Obs.: é uma proteção simples, só para organizar; o jogo roda todo no navegador.
 
@@ -146,7 +146,7 @@ No console do navegador (F12), `game.goTo('quarto')` pula direto para o celular.
 Pular direto para a visão lateral: `const q = game.scenes.quarto; q.token++; q.tweens.clear(); q.phoneRig.visible = false; game.renderer.fx.fade = 0; q.enterSide()`.
 Para apagar o save: `localStorage.removeItem('ani:save')`.
 
-## Novidades do parque (Capítulo 1)
+## Novidades do parque (Ato I)
 
 - **Comprar e comer:** algodão-doce (a Malu paga), pipoca e churros/maçã do amor. O item vai para a mão
   de cada uma e acaba aos poucos, mordida a mordida.

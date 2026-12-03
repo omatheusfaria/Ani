@@ -54,18 +54,18 @@ const GAMES = {
 };
 
 // ===============================================================
-// CAPÍTULO 1: o parque de diversões — um ano antes.
+// ATO I: o parque de diversões — um ano antes.
 //
 //  1. flash    – o flash da cabine (o mesmo da foto na gaveta) estoura
 //                a tela de branco e a noite do parque aparece
-//  2. intro    – cartão do capítulo, a câmera sobe e revela o parque,
+//  2. intro    – cartão do ato, a câmera sobe e revela o parque,
 //                a tirinha sai da máquina, a cortina abre
 //  3. conversa – a Malu e a Ani saem da cabine: balões pretos em cima
 //                da cabeça; termina com "Eu guardei." (narração)
 //  4. livre    – a Ani anda pela rua das barracas; a Malu vai junto.
 //                Cada barraca tem uma fala; algumas a Malu responde.
 //  5. roda     – na bilheteria da roda-gigante: a câmera sobe até a
-//                roda e o capítulo "continua".
+//                roda e o ato "continua".
 // ===============================================================
 
 const HINT_FREE = '<b>A D</b> / <b>SETAS</b> ANDAR &nbsp; <b>W S</b> FRENTE / FUNDO &nbsp; <b>E</b> INTERAGIR &nbsp; <b>ESC</b> PAUSA';
@@ -80,7 +80,7 @@ const PHONE_INFO = {
   clock: '20:13',
   owner: 'Ani',
   avatar: 'assets/sprites/protagonista_retrato.png',
-  chapter: 'Capítulo 1 · Um ano antes',
+  chapter: 'Ato I · Um ano antes',
   place: 'Parque de diversões',
 };
 
@@ -469,7 +469,7 @@ export class ParkScene {
     await tw.wait(0.7);
     if (!ok()) return;
     sfx.shimmer();
-    ui.chapter('CAPÍTULO 1', 'UM ANO ANTES');
+    ui.chapter('ATO I', 'UM ANO ANTES');
 
     // a câmera recua e sobe: o parque inteiro aparece (roda-gigante ao fundo)
     this.setRig(new V3(1.6, 2.05, 6.6), new V3(1.2, 2.2, -4), 42, 0.9);
@@ -917,7 +917,7 @@ export class ParkScene {
       return;
     }
     if (ui.pauseOpen) return;
-    // fim do capítulo: Enter (ou A no controle) também volta ao menu
+    // fim do parque: Enter (ou A no controle) também volta ao menu
     if (this.mode === 'end' && e.code === 'Enter' && !e.repeat) return this.toMenu();
     if (this.mode === 'free') {
       this.keys.add(e.code);

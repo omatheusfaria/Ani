@@ -43,7 +43,7 @@ O BPMN é mantido como está por decisão do autor. Não edite os arquivos do BP
 - Sem remapeamento de controles: o antigo RF024 e o antigo UC-S010 foram excluídos; RF022 cobre só vídeo e áudio. RNF006 (acessibilidade) vale para o jogo final, não para o protótipo.
 - Mecânicas do início do Ato I: RF024 a RF031 (celular, iluminação, inspeção, objeto-portal, comidas, minigames, acompanhante, salvamento automático), RN007 e RN008, UC-S015 a UC-S017.
 - Mundo: o jogo parte do presente, no quarto de Ani, e se aprofunda na mente dela; objetos do quarto funcionam como portais para memórias vividas dentro da cabeça dela (a tirinha de fotos leva à memória do parque).
-- Atos e capítulos: no jogo, cada ato aparece como "Capítulo" (Ato I = Capítulo 1) e se divide em fases. Na documentação, use "ato". O Ato I começa no quarto (presente) e tem o parque como uma de suas fases; as demais fases ainda serão desenvolvidas.
+- Atos: no jogo e na documentação, use sempre "Ato" com algarismo romano (Ato I), nunca "Capítulo". Cada ato se divide em fases. O Ato I começa no quarto (presente) e tem o parque como uma de suas fases; as demais fases ainda serão desenvolvidas.
 - Malu (Malu Ferraz) é a pretendente de Ani. Nos personagens de memória, use "Pretendente" (nunca "Namorada").
 - Cinco atos: I Zapffe (peso), II Mainländer/Bahnsen (ecos de decisão), III Wabi-Sabi (Kintsugi), IV Mono no Aware/Ikigai (contemplação ativa), V Yugen (dissolução).
 - Grafias: "Mainländer", "irresolúvel", "Kintsugi", "Wabi-Sabi", "Mono no Aware", "Yugen".

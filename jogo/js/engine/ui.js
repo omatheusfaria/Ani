@@ -207,7 +207,7 @@ export class UI {
     el.classList.add('show');
   }
 
-  // Cartão de capítulo no centro da tela
+  // Cartão de ato no centro da tela
   chapter(title, sub) {
     const el = this.el.chapter;
     if (!title) {

@@ -16,13 +16,69 @@ export class Sfx {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     this.ctx = new AC();
-    this.master = this.ctx.createGain();
+    const ctx = this.ctx;
+    this.master = ctx.createGain();
     this.master.gain.value = this.volume;
-    this.master.connect(this.ctx.destination);
-    const len = this.ctx.sampleRate * 2;
-    this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const d = this.noiseBuf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    // Saída "macia": tira o brilho áspero de cima (era o que soava como chiado).
+    const shelf = ctx.createBiquadFilter();
+    shelf.type = 'highshelf';
+    shelf.frequency.value = 5500;
+    shelf.gain.value = -7;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 10000;
+    lp.Q.value = 0.707;
+    this.master.connect(shelf).connect(lp).connect(ctx.destination);
+
+    // Ruídos: o branco (todas as frequências iguais) chiava demais. Agora os efeitos usam
+    // ruído rosa (menos agudo) e os ambientes usam ruído marrom (grave, tipo vento/cidade).
+    this.whiteBuf = this._makeNoise('white');
+    this.pinkBuf = this._makeNoise('pink');
+    this.brownBuf = this._makeNoise('brown');
+    this.noiseBuf = this.pinkBuf;
+  }
+
+  // Buffer de 4 s que fecha o loop sem estalo (começo e fim no mesmo valor).
+  _makeNoise(kind) {
+    const len = this.ctx.sampleRate * 4;
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, last = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      if (kind === 'white') d[i] = w;
+      else if (kind === 'pink') {
+        // filtro de Paul Kellet
+        b0 = 0.99886 * b0 + w * 0.0555179;
+        b1 = 0.99332 * b1 + w * 0.0750759;
+        b2 = 0.969 * b2 + w * 0.153852;
+        b3 = 0.8665 * b3 + w * 0.3104856;
+        b4 = 0.55 * b4 + w * 0.5329522;
+        b5 = -0.7616 * b5 - w * 0.016898;
+        d[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362;
+        b6 = w * 0.115926;
+      } else {
+        last = (last + 0.02 * w) / 1.02;
+        d[i] = last;
+      }
+    }
+    // tira a deriva para o fim encontrar o começo (loop sem clique) e normaliza
+    const a = d[0], b = d[len - 1];
+    let mean = 0;
+    for (let i = 0; i < len; i++) { d[i] -= a + (b - a) * (i / (len - 1)); mean += d[i]; }
+    mean /= len;
+    let peak = 0;
+    for (let i = 0; i < len; i++) { d[i] -= mean; peak = Math.max(peak, Math.abs(d[i])); }
+    const k = 0.95 / (peak || 1);
+    for (let i = 0; i < len; i++) d[i] *= k;
+    // emenda curtinha para o loop não estalar
+    const fade = 256;
+    for (let i = 0; i < fade; i++) {
+      const t = i / fade;
+      d[i] *= t;
+      d[len - 1 - i] *= t;
+    }
+    return buf;
   }
 
   setVolume(v) {
@@ -94,7 +150,7 @@ export class Sfx {
   whoosh() { this.noise({ dur: 1.8, vol: 0.1, from: 180, to: 2600, q: 0.7, attack: 0.4 }); }
   blink() { this.noise({ dur: 0.1, vol: 0.025, from: 2400, to: 700, q: 2 }); }
   riser() {
-    this.noise({ dur: 0.9, vol: 0.08, from: 300, to: 6000, q: 1.2, attack: 0.6 });
+    this.noise({ dur: 0.9, vol: 0.08, from: 300, to: 4500, q: 1.2, attack: 0.6 });
     this.tone(220, { type: 'sine', dur: 0.9, vol: 0.05, slide: 660, attack: 0.5 });
   }
   impact() {
@@ -152,7 +208,7 @@ export class Sfx {
   rings() {
     for (let i = 0; i < 6; i++) this.tone(2600 + Math.random() * 900, { type: 'triangle', dur: 0.03, vol: 0.012, delay: i * 0.07 + Math.random() * 0.03 });
   }
-  page() { this.noise({ dur: 0.22, vol: 0.06, from: 5000, to: 1800, q: 0.8, attack: 0.01 }); }
+  page() { this.noise({ dur: 0.22, vol: 0.08, from: 3800, to: 1500, q: 0.9, attack: 0.01 }); }
   zipper() {
     for (let i = 0; i < 14; i++) this.noise({ dur: 0.025, vol: 0.05, from: 3500, to: 2500, q: 3, delay: i * 0.035 });
   }
@@ -187,7 +243,7 @@ export class Sfx {
   flash() {
     this.tone(1900, { type: 'square', dur: 0.012, vol: 0.06 });
     this.noise({ dur: 0.05, vol: 0.14, from: 7000, to: 2500, q: 1.2 });
-    this.noise({ dur: 1.1, vol: 0.07, from: 9000, to: 500, q: 0.4, delay: 0.02, attack: 0.005 });
+    this.noise({ dur: 1.1, vol: 0.07, from: 5000, to: 400, q: 0.6, delay: 0.02, attack: 0.005 });
     this.tone(3600, { type: 'sine', dur: 0.9, vol: 0.018, slide: -3000, delay: 0.03 });
     this.tone(70, { type: 'sine', dur: 0.4, vol: 0.18, slide: -30 });
   }
@@ -247,9 +303,11 @@ export class Sfx {
       nodes.push(o);
       return o;
     };
-    const noise = (freq, q, vol, type = 'lowpass') => {
+    // ruído de fundo: marrom por padrão, sempre passando por um passa-baixa extra
+    // (fundo contínuo com agudo cansa o ouvido e vira chiado)
+    const noise = (freq, q, vol, type = 'lowpass', buf = this.brownBuf) => {
       const s = ctx.createBufferSource();
-      s.buffer = this.noiseBuf;
+      s.buffer = buf;
       s.loop = true;
       const f = ctx.createBiquadFilter();
       f.type = type;
@@ -257,7 +315,11 @@ export class Sfx {
       f.Q.value = q;
       const g = ctx.createGain();
       g.gain.value = vol;
-      s.connect(f).connect(g).connect(out);
+      const soft = ctx.createBiquadFilter();
+      soft.type = 'lowpass';
+      soft.frequency.value = Math.min(2400, Math.max(600, freq * 2.2));
+      soft.Q.value = 0.5;
+      s.connect(f).connect(soft).connect(g).connect(out);
       s.start();
       nodes.push(s);
       return g;
@@ -267,7 +329,7 @@ export class Sfx {
       osc(55, 'sine', 0.07);
       osc(82.6, 'sine', 0.04);
       osc(110.3, 'triangle', 0.012);
-      const air = noise(900, 0.4, 0.012, 'bandpass');
+      const air = noise(900, 0.7, 0.012, 'bandpass', this.pinkBuf);
       const lfo = ctx.createOscillator();
       lfo.frequency.value = 0.08;
       const lg = ctx.createGain();
@@ -276,14 +338,13 @@ export class Sfx {
       lfo.start();
       nodes.push(lfo);
     } else if (kind === 'quarto') {
-      noise(420, 0.3, 0.05); // ar-condicionado / cidade distante
-      noise(2600, 0.6, 0.006, 'bandpass'); // chiado leve
+      noise(420, 0.5, 0.022); // ar-condicionado / cidade distante (o "chiado leve" saiu)
       osc(50, 'sine', 0.012); // zumbido elétrico
       osc(73.4, 'sine', 0.02);
     }
     if (kind === 'parque') {
-      noise(520, 0.5, 0.05, 'bandpass'); // gente conversando
-      const chatter = noise(1300, 0.9, 0.012, 'bandpass');
+      noise(520, 0.8, 0.05, 'bandpass', this.pinkBuf); // gente conversando
+      const chatter = noise(1100, 1.1, 0.012, 'bandpass', this.pinkBuf);
       const lfo = ctx.createOscillator();
       lfo.frequency.value = 0.23;
       const lg = ctx.createGain();
@@ -291,7 +352,7 @@ export class Sfx {
       lfo.connect(lg).connect(chatter.gain);
       lfo.start();
       nodes.push(lfo);
-      noise(160, 0.5, 0.03); // gerador e o ronco da cidade
+      noise(160, 0.6, 0.012); // gerador e o ronco da cidade
       // valsa do carrossel ao longe (realejo), abafada
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';

@@ -1594,11 +1594,11 @@ fx.bars = 1;                                        // faixas de cinema
 this.game.goTo('parque', { flash: true });          // a memória começa no mesmo branco
 ```
 
-A cena do parque começa no mesmo branco do flash, que assenta e revela a noite: as duas saem da cabine, a Malu pega a tirinha na máquina, ri das fotos e a entrega para Ani, que diz "Eu guardei.". A Figura 17 mostra a tirinha na gaveta, pouco antes do zoom, e a Figura 18, o cartão do Capítulo 1 que abre a memória do parque.
+A cena do parque começa no mesmo branco do flash, que assenta e revela a noite: as duas saem da cabine, a Malu pega a tirinha na máquina, ri das fotos e a entrega para Ani, que diz "Eu guardei.". A Figura 17 mostra a tirinha na gaveta, pouco antes do zoom, e a Figura 18, o cartão do Ato I que abre a memória do parque.
 
 [Figura 17 – A tirinha de fotos na gaveta da escrivaninha, objeto-portal para a memória do parque]
 
-[Figura 18 – Início da memória: o cartão do Capítulo 1 sobre a noite do parque]
+[Figura 18 – Início da memória: o cartão do Ato I sobre a noite do parque]
 
 ### 4.2.9 Diálogos e Personagem Acompanhante
 

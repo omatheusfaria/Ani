@@ -14,7 +14,7 @@ Foram tiradas em 09.nov.2026, com o protótipo de `jogo/` aberto num Chromium se
 | 15 | `fig15-inspecao-estante.png` | Inspeção da estante |
 | 16 | `fig16-papeis-zenital.png` | Papéis no chão vistos de cima |
 | 17 | `fig17-gaveta-tirinha.png` | Tirinha de fotos na gaveta |
-| 18 | `fig18-capitulo-1.png` | Cartão do Capítulo 1 |
+| 18 | `fig18-capitulo-1.png` | Cartão do Ato I |
 | 19 | `fig19-conversa-baloes.png` | Conversa em balões na saída da cabine |
 | 20 | `fig20-parque-acompanhante.png` | Ani e Malu na rua das barracas |
 | 21 | `fig21-comida.png` | Algodão-doce |

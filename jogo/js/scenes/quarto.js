@@ -20,7 +20,7 @@ import { PixelRenderer } from '../engine/renderer.js';
 //                procurar o carregador pelo quarto
 //  5. drawer   – a gaveta da escrivaninha (primeira pessoa) e a
 //                tirinha de fotos; zoom até a foto ocupar a tela
-//  6. photo    – começa o Capítulo 1
+//  6. photo    – começa a memória do parque (Ato I)
 // ===============================================================
 
 const SCREEN_W = 0.285;

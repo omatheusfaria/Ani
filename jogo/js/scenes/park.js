@@ -3,7 +3,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { drawText, measure } from '../engine/pixeltext.js';
 
 // ===============================================================
-// O parque de diversões (Capítulo 1: domingo, 12 de outubro, 19:42)
+// O parque de diversões (Ato I: domingo, 12 de outubro, 19:42)
 //
 // Visão lateral como no quarto. A rua das barracas corre em x:
 //

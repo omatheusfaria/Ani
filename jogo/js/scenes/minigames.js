@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { damp, clamp, ease, lerp } from '../engine/tween.js';
 
 // ===============================================================
-// Minigames das barracas (Capítulo 1)
+// Minigames das barracas (Ato I)
 //
 //   baloes   – Estoure o balão: mira que balança (mão nervosa), 5 dardos
 //              para cada uma; a Malu joga depois. Quem estourar mais ganha.
