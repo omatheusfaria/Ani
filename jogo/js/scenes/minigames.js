@@ -6,10 +6,13 @@ import { damp, clamp, ease, lerp } from '../engine/tween.js';
 //
 //   baloes   – Estoure o balão: mira que balança (mão nervosa), 5 dardos
 //              para cada uma; a Malu joga depois. Cada balão vale 1, 2 ou 3
-//              pontos (sorteado a cada partida; os de 2 e 3 têm plaquinha e
-//              são menores). Quem fizer mais pontos ganha.
+//              pontos, sorteado a cada partida e escondido (todos iguais: só
+//              descobre ao estourar). Quem fizer mais pontos ganha.
 //   latas    – Derrube as latas: mira + força (segura e solta no ponto
-//              certo), física simples nas latas. 3 bolas cada.
+//              certo), física simples nas latas. 3 bolas cada, cada uma na
+//              sua pirâmide (a mira não passa para a da Malu). Derrubou todas
+//              antes de acabar as bolas: a vez passa e cada bola que sobrou
+//              vale +2.
 //   pescaria – Pescaria: o anzol segue a mira por cima da piscina; aperta
 //              para descer na hora em que a argolinha do patinho passa. 25 s,
 //              ou até pescar todos os patinhos (aí acaba na hora, com bônus).
@@ -292,40 +295,11 @@ function makeDart(color) {
   return g;
 }
 
-// plaquinha de pontos presa na frente do balão (2 = prata, 3 = ouro)
-const TAG_TEX = {};
-function tagTexture(v) {
-  if (TAG_TEX[v]) return TAG_TEX[v];
-  const c = document.createElement('canvas');
-  c.width = c.height = 32;
-  const x = c.getContext('2d');
-  const [fill, edge, ink] = v === 3 ? ['#ffd34a', '#a86a10', '#3a2208'] : ['#eef0f6', '#7a7f96', '#1c2030'];
-  x.fillStyle = edge;
-  x.beginPath();
-  x.arc(16, 16, 15, 0, Math.PI * 2);
-  x.fill();
-  x.fillStyle = fill;
-  x.beginPath();
-  x.arc(16, 16, 12.5, 0, Math.PI * 2);
-  x.fill();
-  x.fillStyle = ink;
-  x.font = "700 21px 'Pixelify Sans', monospace";
-  x.textAlign = 'center';
-  x.textBaseline = 'middle';
-  x.fillText(String(v), 16, 17);
-  const t = new THREE.CanvasTexture(c);
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.NearestFilter;
-  t.generateMipmaps = false;
-  t.colorSpace = THREE.SRGBColorSpace;
-  return (TAG_TEX[v] = t);
-}
 // sorteio dos pontos: a maioria vale 1, alguns 2, poucos 3
 const pickValue = () => {
   const r = Math.random();
   return r < 0.13 ? 3 : r < 0.42 ? 2 : 1;
 };
-const VALUE_SIZE = { 1: 1, 2: 0.88, 3: 0.74 }; // quanto mais vale, menor (mais difícil)
 
 class Balloons extends Base {
   async run() {
@@ -342,25 +316,15 @@ class Balloons extends Base {
     W.list.forEach((b, i) => {
       b.visible = true;
       b.userData.pop = 0;
-      b.userData.value = vals[i];
-      b.userData.k = VALUE_SIZE[vals[i]];
-      b.scale.set(b.userData.k, 1.15 * b.userData.k, b.userData.k);
-      if (vals[i] > 1) {
-        const tag = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.064, 0.064),
-          new THREE.MeshBasicMaterial({ map: tagTexture(vals[i]), transparent: true, alphaTest: 0.5, depthWrite: false })
-        );
-        tag.position.set(0, -0.006, 0.074);
-        tag.scale.set(1 / b.userData.k, 1 / (1.15 * b.userData.k), 1); // a plaquinha não acompanha o tamanho
-        tag.userData.isTag = true;
-        b.add(tag);
-      }
+      b.userData.value = vals[i]; // escondido: todos os balões parecem iguais
+      b.userData.k = 1;
+      b.scale.set(1, 1.15, 1);
     })
     this.darts = [];
     this.score = { ani: 0, malu: 0 };
     this.ps.setRig(new V3(W.x, 1.42, -0.32), new V3(W.x, 1.4, W.z), 34, 2.6);
     this.game.mouse.set(0, 0);
-    this.hud.show({ kind: 'baloes', title: 'ESTOURE O BALÃO', sub: '5 DARDOS CADA · BALÕES VALEM 1, 2 OU 3 PONTOS' });
+    this.hud.show({ kind: 'baloes', title: 'ESTOURE O BALÃO', sub: '5 DARDOS CADA · CADA BALÃO ESCONDE 1, 2 OU 3 PONTOS' });
     this.hud.ammo('dart', 5, 5);
     await this.wait(1.6);
     this.hud.titleOut();
@@ -394,12 +358,6 @@ class Balloons extends Base {
     this.darts = [];
     this.W.paused = false;
     for (const b of this.W.list) {
-      for (const c of [...b.children]) {
-        if (!c.userData.isTag) continue;
-        b.remove(c);
-        c.geometry.dispose();
-        c.material.dispose();
-      }
       b.visible = true;
       b.scale.set(1, 1.15, 1);
       b.userData.pop = 0;
@@ -476,11 +434,9 @@ class Balloons extends Base {
     const m = { x: 0, y: -0.2 };
     this.malu = m;
     for (let i = 0; i < 5; i++) {
+      // ela também não sabe quanto cada um vale: escolhe qualquer um
       const alive = this.W.list.filter((b) => b.visible && !(b.userData.pop > 0));
-      // às vezes ela vai nos que valem mais, às vezes no primeiro que vê
-      const best = Math.max(...alive.map((b) => b.userData.value || 1));
-      const pool = Math.random() < 0.55 ? alive.filter((b) => (b.userData.value || 1) === best) : alive;
-      const tgt = pool[Math.floor(Math.random() * pool.length)];
+      const tgt = alive[Math.floor(Math.random() * alive.length)];
       const v = tgt.position.clone().project(this.cam);
       const from = { x: m.x, y: m.y };
       const dur = rnd(0.7, 1.1);
@@ -562,6 +518,8 @@ const CAN_LIE = 0.05; // deitada
 const GROUND = 0.07;
 const BALL_R = 0.035;
 const SWEET = [0.46, 0.62];
+const AIM_GAP = 0.08; // quanto a mira da Ani para antes do meio da barraca
+const BONUS_PER_BALL = 2;
 
 class Cans extends Base {
   async run() {
@@ -569,10 +527,11 @@ class Cans extends Base {
     this.C = C;
     this.reset();
     this.score = { ani: 0, malu: 0 };
+    this.bonus = { ani: 0, malu: 0 }; // +2 por bola que sobrou ao derrubar todas
     this.balls = [];
     this.ps.setRig(new V3(C.x, 1.42, -0.8), new V3(C.x, 1.2, -2.15), 40, 2.6);
     this.game.mouse.set(-0.35, -0.1);
-    this.hud.show({ kind: 'latas', title: 'DERRUBE AS LATAS', sub: '3 BOLAS CADA · SEGURE PARA DAR FORÇA, SOLTE NA FAIXA VERDE' });
+    this.hud.show({ kind: 'latas', title: 'DERRUBE AS LATAS', sub: '3 BOLAS CADA · SEGURE PARA DAR FORÇA, SOLTE NA FAIXA VERDE · SOBROU BOLA? +2 CADA' });
     this.hud.ammo('ball', 3, 3);
     await this.wait(1.8);
     this.hud.titleOut();
@@ -649,6 +608,8 @@ class Cans extends Base {
     const shelf = this.C.shelves[who === 'ani' ? 0 : 1];
     const P = this.rayPlane(nx, ny, new THREE.Plane(new V3(0, 0, 1), -shelf.z));
     if (!P) return;
+    // cada uma joga na sua pirâmide: o ponto mirado não passa do meio da barraca
+    if (who === 'ani') P.x = Math.min(P.x, this.C.x - AIM_GAP);
     this.left--;
     this.busy = true;
     this.hud.ammo('ball', 3, this.left);
@@ -670,7 +631,8 @@ class Cans extends Base {
   }
 
   async maluTurn() {
-    for (let i = 0; i < 3; i++) {
+    // joga até acabar as bolas (ou até derrubar todas: aí as que sobram viram bônus)
+    while (this.left > 0) {
       const shelf = this.C.shelves[1];
       const tgt = new V3(shelf.x + gauss() * 0.06, shelf.y + 0.12 + gauss() * 0.05, shelf.z).project(this.cam);
       const m = { x: 0.3, y: -0.4 };
@@ -889,20 +851,35 @@ class Cans extends Base {
       this.settle(p).then(() => {
         const k = this.knocked(p);
         const got = k - this.before;
-        this.score[b.who] = k;
-        this.hud.score(b.who, k, got <= 0);
+        // derrubou todas e ainda tem bola: a vez acaba e cada bola que sobrou vale +2
+        let extra = 0;
+        if (this.standing(p) === 0 && this.left > 0) {
+          extra = this.left * BONUS_PER_BALL;
+          this.bonus[b.who] += extra;
+          this.left = 0;
+          this.hud.ammo('ball', 3, 0);
+        }
+        this.score[b.who] = k + this.bonus[b.who];
+        this.hud.score(b.who, this.score[b.who], got <= 0 && !extra);
         const [x, y] = this.toScreen(new V3(this.C.shelves[p].x, this.C.shelves[p].y + 0.35, this.C.shelves[p].z));
         if (got > 0) this.hud.float(`+${got}`, x, y, b.who);
         else this.hud.float('NADA', x, y, 'miss');
-        if (this.standing(p) === 0) this.hud.banner('TODAS!', b.who, 1.2);
+        if (extra) {
+          this.hud.banner(`<small>TODAS!</small>+${extra} DE BÔNUS`, b.who, 1.6);
+          this.game.sfx.win?.();
+          setTimeout(() => this.hud.float(`+${extra}`, x, y - 40, b.who + ' big v3'), 350);
+        } else if (this.standing(p) === 0) this.hud.banner('TODAS!', b.who, 1.2);
         this.busy = false;
         if (b.who === 'ani' && this.left <= 0) this.turnDone?.();
         if (b.who === 'malu') this.ballDone?.();
       });
     }
-    // miras
+    // miras (a da Ani não atravessa o meio da barraca: a pirâmide da direita é da Malu)
     if (this.turn === 'ani' && this.left > 0 && !this.busy) {
       const m = this.game.mouse;
+      const s0 = this.C.shelves[0];
+      const lim = new V3(this.C.x - AIM_GAP, s0.y + 0.15, s0.z).project(this.cam).x;
+      if (m.x > lim) m.x = lim;
       this.hud.cross('ani', ...this.px(m.x, m.y), this.charging ? 'charge' : '');
     } else this.hud.cross('ani', null);
     if (this.malu) this.hud.cross('malu', ...this.px(this.malu.x, this.malu.y));

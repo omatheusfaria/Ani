@@ -20,6 +20,14 @@
   font-display: block;
 }
 
+/* Letra rabiscada do diário (Reenie Beanie, licença OFL) */
+@font-face {
+  font-family: 'Reenie Beanie';
+  src: url('../assets/fonts/reenie-beanie-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+}
+
 @font-face {
   font-family: 'Tiny5';
   src: url('../assets/fonts/tiny5-latin-400-normal.woff2') format('woff2');
@@ -1546,12 +1554,21 @@ body.pad #game {
   --dy-h: min(66vh, 540px, calc((100vw - 32px) / 1.62));
   --u: calc(var(--dy-h) / 100);
   --dy-pw: calc(var(--u) * 74); /* largura de uma página */
-  --ink: #23306e;
+  --ink: #1c2763;
   --ink-soft: rgba(35, 48, 110, 0.55);
   --paper: #efe5cc;
   --dy-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
-  font-family: var(--hand);
+  font-family: 'Reenie Beanie', var(--hand);
 }
+/* tinta de caneta: traço tremido e falhado (filtro SVG #dy-ink) e um pouco de peso no risco */
+#pause.diary .dy-ink {
+  filter: url(#dy-ink);
+  text-shadow: 0.6px 0 0 currentColor, 0 0.5px 0 currentColor, -0.3px 0.2px 0 currentColor;
+}
+.dy-row:nth-child(3n) .dy-lb { transform: rotate(-0.8deg) translateY(1px); }
+.dy-row:nth-child(3n + 1) .dy-lb { transform: rotate(0.6deg); }
+.dy-row:nth-child(3n + 2) .dy-lb { transform: rotate(-0.3deg) translateY(-1px); }
+.dy-lb { display: inline-block; transform-origin: left bottom; }
 .dy-shade {
   position: absolute;
   inset: 0;
@@ -1636,8 +1653,8 @@ body.pad #game {
   display: flex;
   align-items: flex-end;
   height: calc(var(--u) * 14.8);
-  padding-bottom: calc(var(--u) * 0.9);
-  font-size: calc(var(--u) * 7.2);
+  padding-bottom: calc(var(--u) * 0.5);
+  font-size: calc(var(--u) * 10.5);
   line-height: 1;
   transform: rotate(-2deg);
   transform-origin: left bottom;
@@ -1678,7 +1695,7 @@ body.pad #game {
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: calc(var(--u) * 4.6);
+  font-size: calc(var(--u) * 6.6);
   text-align: left;
   cursor: pointer;
   opacity: 0;
@@ -1706,7 +1723,7 @@ body.pad #game {
   border-radius: 18% 30% 22% 26%;
   transform: rotate(3deg);
 }
-.dy-sw i { font-style: normal; font-size: calc(var(--u) * 4.4); line-height: 1; opacity: 0; transform: scale(0.4) rotate(-20deg); transition: opacity 0.15s ease, transform 0.25s var(--dy-ease); }
+.dy-sw i { font-style: normal; font-size: calc(var(--u) * 6); line-height: 1; opacity: 0; transform: scale(0.4) rotate(-20deg); transition: opacity 0.15s ease, transform 0.25s var(--dy-ease); }
 .dy-row.on .dy-sw i { opacity: 1; transform: none; }
 
 /* volume: risco de caneta com uma bolinha */
@@ -1738,7 +1755,7 @@ body.pad #game {
 .dy-row.sel .dy-knob { transform: translate(-50%, -50%) scale(1.2); }
 .dy-row.drag .dy-fill,
 .dy-row.drag .dy-knob { transition: none; }
-.dy-pc { width: calc(var(--u) * 7); text-align: right; font-style: normal; font-size: calc(var(--u) * 3.6); }
+.dy-pc { width: calc(var(--u) * 8); text-align: right; font-style: normal; font-size: calc(var(--u) * 5.4); }
 .dy-row.mute .dy-pc { text-decoration: line-through; }
 
 /* escolha ‹ Normal › */
@@ -1748,13 +1765,13 @@ body.pad #game {
   min-width: calc(var(--u) * 13);
   text-align: center;
   font-style: normal;
-  font-size: calc(var(--u) * 4);
+  font-size: calc(var(--u) * 5.8);
   text-decoration: underline wavy rgba(35, 48, 110, 0.35);
   text-underline-offset: 4px;
 }
 .dy-ch em.flip { animation: dy-flip 0.26s var(--dy-ease); }
 @keyframes dy-flip { from { opacity: 0; transform: translateX(calc(var(--d, 1) * 10px)); } }
-.dy-step { padding: 0 calc(var(--u) * 0.8); font-size: calc(var(--u) * 5); line-height: 1; cursor: pointer; }
+.dy-step { padding: 0 calc(var(--u) * 0.8); font-size: calc(var(--u) * 6.4); line-height: 1; cursor: pointer; }
 .dy-row:not(.sel) .dy-step { opacity: 0.3; }
 
 /* dicas de controle no pé da página, a lápis */
@@ -1813,7 +1830,7 @@ body.pad #game {
   padding: calc(var(--u) * 1.2) calc(var(--u) * 4);
   background: #efe5cc;
   color: var(--ink);
-  font-size: calc(var(--u) * 5.4);
+  font-size: calc(var(--u) * 7.4);
   transform: rotate(-4deg);
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
 }
@@ -1878,10 +1895,10 @@ body.pad #game {
   top: calc(var(--u) * 48.6);
   display: flex;
   flex-direction: column;
-  font-size: calc(var(--u) * 4.4);
+  font-size: calc(var(--u) * 6);
 }
 .dy-meta > * { display: flex; align-items: flex-end; height: calc(var(--u) * 7.4); padding-bottom: calc(var(--u) * 0.9); }
-.dy-meta b { font-weight: 400; font-size: calc(var(--u) * 6); }
+.dy-meta b { font-weight: 400; font-size: calc(var(--u) * 8.4); }
 .dy-meta span { color: var(--ink-soft); }
 .dy-doodle { position: absolute; right: calc(var(--u) * 9); bottom: calc(var(--u) * 11); width: calc(var(--u) * 16); height: calc(var(--u) * 14); }
 .dy-moon {

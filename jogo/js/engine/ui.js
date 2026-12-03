@@ -474,14 +474,23 @@ export class UI {
       else if (kind === 'slider') val = '<span class="dy-sl"><span class="dy-tr"><i class="dy-fill"></i><b class="dy-knob"></b></span><em class="dy-pc"></em></span>';
       else if (kind === 'choice') val = '<span class="dy-ch"><span class="dy-step" data-d="-1">‹</span><em></em><span class="dy-step" data-d="1">›</span></span>';
       const gap = i > 0 && o.group !== undefined ? ' gap' : '';
-      rows += `<button class="dy-row k-${kind}${o.tone ? ' ' + o.tone : ''}${gap}" style="--i:${i}"><span class="dy-lb">${esc(o.label)}</span><span class="dy-val">${val}</span></button>`;
+      rows += `<button class="dy-row k-${kind}${o.tone ? ' ' + o.tone : ''}${gap}" style="--i:${i}"><span class="dy-lb dy-ink">${esc(o.label)}</span><span class="dy-val dy-ink">${val}</span></button>`;
     });
     const kb = (k) => `<kbd>${k}</kbd>`;
-    el.innerHTML = `
+    // tinta de caneta: o contorno treme um pouco (displacement) e a tinta falha em pontinhos
+    const ink = `<svg class="dy-defs" width="0" height="0" aria-hidden="true" style="position:absolute">
+      <filter id="dy-ink" x="-5%" y="-20%" width="110%" height="140%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="wob"/>
+        <feDisplacementMap in="SourceGraphic" in2="wob" scale="1.4" xChannelSelector="R" yChannelSelector="G" result="shaky"/>
+        <feTurbulence type="fractalNoise" baseFrequency="1.9" numOctaves="1" seed="11" result="grain"/>
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.62" result="holes"/>
+        <feComposite in="shaky" in2="holes" operator="in"/>
+      </filter></svg>`;
+    el.innerHTML = `${ink}
       <div class="dy-shade"></div>
       <div class="dy-book"><div class="dy-tilt">
         <div class="dy-page dy-right">
-          <div class="dy-h">${esc(dy.title || 'pausa.')}</div>
+          <div class="dy-h dy-ink">${esc(dy.title || 'pausa.')}</div>
           <div class="dy-list"><div class="dy-cursor"></div>${rows}</div>
           <div class="dy-help">
             <span class="ph-kb">${kb('↑')}${kb('↓')} escolher</span><span class="ph-kb">${kb('←')}${kb('→')} ajustar</span><span class="ph-kb">${kb('Enter')} ok</span><span class="ph-kb">${kb('Esc')} voltar</span>
@@ -489,10 +498,10 @@ export class UI {
           </div>
         </div>
         <div class="dy-flip">
-          <div class="dy-cover"><span class="dy-label">${esc(dy.label || 'diário')}</span><i class="dy-star"></i><i class="dy-elastic"></i></div>
+          <div class="dy-cover"><span class="dy-label dy-ink">${esc(dy.label || 'diário')}</span><i class="dy-star"></i><i class="dy-elastic"></i></div>
           <div class="dy-page dy-left">
             <div class="dy-photo"><i style="background-image:url('${dy.avatar}')"></i><b class="dy-tape"></b></div>
-            <div class="dy-meta">
+            <div class="dy-meta dy-ink">
               <b>${esc(dy.owner)}</b>
               <span>${esc(dy.chapter)}</span>
               <span>${esc(dy.place)}${dy.time ? ' · ' + esc(dy.time) : ''}</span>
