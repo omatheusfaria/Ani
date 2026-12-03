@@ -281,6 +281,138 @@ export class Sfx {
     [523, 659, 784, 1046].forEach((f, i) => this.tone(f, { type: 'sine', dur: 1.4, vol: 0.025, delay: i * 0.18, attack: 0.3 }));
   }
 
+  // --- Trilha do quarto ---
+  // Ré menor, lenta e baixinha: um colchão de acordes abafado, um baixo macio e
+  // notas soltas de "piano" com eco, como alguém tocando sozinho de madrugada.
+  // Ciclo de 8 acordes (6,4 s cada, ~51 s); a melodia descansa em parte das voltas.
+  _quartoMusic(out) {
+    const ctx = this.ctx;
+    const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+    const bus = ctx.createGain();
+    bus.gain.value = 0.0001;
+    bus.gain.setValueAtTime(0.0001, ctx.currentTime);
+    // bem baixinha (~10 dB abaixo do resto): fica de fundo e não estoura em caixa de som alta
+    bus.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + 8); // entra devagar
+    bus.connect(out);
+
+    // colchão: bem abafado, quase só sentido
+    const padLp = ctx.createBiquadFilter();
+    padLp.type = 'lowpass';
+    padLp.frequency.value = 700;
+    padLp.Q.value = 0.5;
+    padLp.connect(bus);
+
+    // piano: um passa-baixa para tirar o "bip" e um eco escuro que se apaga
+    const keyLp = ctx.createBiquadFilter();
+    keyLp.type = 'lowpass';
+    keyLp.frequency.value = 2200;
+    keyLp.Q.value = 0.5;
+    keyLp.connect(bus);
+    const delay = ctx.createDelay(2);
+    delay.delayTime.value = 0.62;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.32;
+    const echoLp = ctx.createBiquadFilter();
+    echoLp.type = 'lowpass';
+    echoLp.frequency.value = 1400;
+    const echoOut = ctx.createGain();
+    echoOut.gain.value = 0.45;
+    keyLp.connect(delay);
+    delay.connect(echoLp).connect(fb).connect(delay);
+    echoLp.connect(echoOut).connect(bus);
+
+    const pad = (m, t0, dur) => {
+      [[0, 'sine', 0.0075], [6, 'triangle', 0.0035], [-6, 'triangle', 0.0035]].forEach(([det, type, vol]) => {
+        const o = ctx.createOscillator();
+        o.type = type;
+        o.frequency.value = midi(m);
+        o.detune.value = det;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + 2.2);
+        g.gain.setValueAtTime(vol, t0 + dur);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 3);
+        o.connect(g).connect(padLp);
+        o.start(t0);
+        o.stop(t0 + dur + 3.1);
+      });
+    };
+    const bass = (m, t0, dur) => {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = midi(m);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.022, t0 + 0.9);
+      g.gain.exponentialRampToValueAtTime(0.008, t0 + dur);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 1.5);
+      o.connect(g).connect(padLp);
+      o.start(t0);
+      o.stop(t0 + dur + 1.6);
+    };
+    // nota de piano: fundamental + harmônicos curtinhos, ataque suave, cauda longa
+    const key = (m, t0, vel = 1) => {
+      [[1, 0.014], [2, 0.004], [3, 0.0012]].forEach(([h, vol]) => {
+        const o = ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = midi(m) * h;
+        const g = ctx.createGain();
+        const v = vol * vel;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(v, t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.2 / h);
+        o.connect(g).connect(keyLp);
+        o.start(t0);
+        o.stop(t0 + 3.3 / h);
+      });
+    };
+
+    const BAR = 6.4;
+    // [baixo, colchão, melodia [[tempo, nota]]]
+    const SONG = [
+      [38, [57, 62, 65, 69], [[0, 74], [1.6, 72], [3.2, 69]]], // Rém
+      [46, [58, 62, 65, 69], [[0.8, 70], [3.2, 69]]], // Si♭7M
+      [45, [57, 60, 65, 69], [[0, 72], [2.4, 77], [4, 76]]], // Fá/Lá
+      [43, [55, 58, 62, 65], [[0.8, 74], [3.2, 70]]], // Solm7
+      [38, [57, 62, 65, 69], [[0, 69], [1.6, 74], [3.2, 76], [4.8, 77]]], // Rém
+      [46, [58, 62, 65, 70], [[0.8, 74], [3.2, 72]]], // Si♭
+      [43, [55, 58, 62, 67], [[0, 70], [2.4, 69], [4, 67]]], // Solm
+      [45, [57, 61, 64, 69], [[0.8, 69], [3.2, 73]]], // Lá (volta para o ré)
+    ];
+
+    let bar = 0;
+    let next = ctx.currentTime + 0.5;
+    const tick = () => {
+      while (next < ctx.currentTime + (this.musicAhead || 1.5)) {
+        const [b, chord, mel] = SONG[bar % SONG.length];
+        const loop = Math.floor(bar / SONG.length);
+        bass(b, next, BAR);
+        chord.forEach((m) => pad(m, next, BAR));
+        // os dois primeiros acordes só com o colchão; depois a melodia, às vezes com notas faltando
+        if (bar >= 2) {
+          for (const [dt, m] of mel) {
+            if (loop % 3 === 2 && Math.random() < 0.5) continue;
+            key(m, next + dt + Math.random() * 0.05, 0.75 + Math.random() * 0.25);
+          }
+        }
+        next += BAR;
+        bar++;
+      }
+    };
+    tick();
+    const id = setInterval(tick, 250);
+    return {
+      stop: () => {
+        clearInterval(id);
+        // o eco fica realimentando: desliga depois que o fade de saída terminar
+        setTimeout(() => {
+          try { fb.disconnect(); bus.disconnect(); } catch (e) { /* já desligado */ }
+        }, 4000);
+      },
+    };
+  }
+
   // --- Ambiente em loop ---
   ambient(kind) {
     if (!this.ctx) return;
@@ -338,9 +470,9 @@ export class Sfx {
       lfo.start();
       nodes.push(lfo);
     } else if (kind === 'quarto') {
-      noise(420, 0.5, 0.022); // ar-condicionado / cidade distante (o "chiado leve" saiu)
-      osc(50, 'sine', 0.012); // zumbido elétrico
-      osc(73.4, 'sine', 0.02);
+      noise(420, 0.5, 0.014); // ar do quarto / cidade distante, bem no fundo
+      osc(73.4, 'sine', 0.012); // ré grave: a "nota" do quarto, combina com a trilha
+      nodes.push(this._quartoMusic(out));
     }
     if (kind === 'parque') {
       noise(520, 0.8, 0.05, 'bandpass', this.pinkBuf); // gente conversando
