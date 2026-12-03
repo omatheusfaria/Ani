@@ -1467,6 +1467,13 @@ body.pad #game {
 .mg-float.big {
   font-size: clamp(22px, 2.6vw, 36px);
 }
+/* balões que valem mais: +2 prata, +3 dourado e maior */
+.mg-float.v2 { color: #eef3ff; text-shadow: 0 2px 0 #14101c, 0 0 14px rgba(190, 210, 255, 0.95); }
+.mg-float.v3 {
+  font-size: clamp(26px, 3.2vw, 44px);
+  color: #ffd34a;
+  text-shadow: 0 2px 0 #3a2208, 0 0 18px rgba(255, 200, 60, 0.95);
+}
 @keyframes mg-float {
   0% { opacity: 0; transform: translate(-50%, -30%) scale(0.6); }
   20% { opacity: 1; transform: translate(-50%, -70%) scale(1.15); }
@@ -1525,3 +1532,389 @@ body.pad #game {
 }
 #aviso .av-ok:hover, #aviso .av-ok:focus-visible { background: var(--ice); color: var(--ink); outline: none; }
 #aviso .av-ok span { margin-left: 10px; font-size: 11px; opacity: 0.65; }
+
+/* ---------------------------------------------------------------
+   Pausa no diário (quarto): a Ani tira o diário e o menu é a página.
+   A capa abre como livro (gira na lombada) e vira a página da esquerda;
+   tudo escala pela altura do livro (--u). Letra de mão, caneta azul.
+   --------------------------------------------------------------- */
+#pause.diary {
+  background: none;
+  justify-content: flex-start;
+  align-items: center;
+  padding-left: max(3vw, 16px);
+  --dy-h: min(66vh, 540px, calc((100vw - 32px) / 1.62));
+  --u: calc(var(--dy-h) / 100);
+  --dy-pw: calc(var(--u) * 74); /* largura de uma página */
+  --ink: #23306e;
+  --ink-soft: rgba(35, 48, 110, 0.55);
+  --paper: #efe5cc;
+  --dy-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+  font-family: var(--hand);
+}
+.dy-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 90% at 30% 55%, rgba(3, 4, 10, 0.55), rgba(3, 4, 10, 0.25) 70%, transparent);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+#pause.diary.show .dy-shade { opacity: 1; }
+#pause.diary.closing .dy-shade { opacity: 0; transition-delay: 0.3s; }
+
+.dy-book {
+  position: relative;
+  width: calc(var(--dy-pw) * 2);
+  height: var(--dy-h);
+  perspective: calc(var(--u) * 420);
+  /* sobe da parte de baixo da tela, como se ela tirasse da mochila */
+  transform: translate(calc(var(--dy-pw) * -0.5), 75vh) rotate(-9deg);
+  opacity: 0;
+  transition: transform 0.55s var(--dy-ease), opacity 0.25s ease;
+}
+#pause.diary.show .dy-book { transform: none; opacity: 1; }
+#pause.diary.closing .dy-book {
+  transform: translate(calc(var(--dy-pw) * -0.5), 75vh) rotate(-7deg);
+  opacity: 0;
+  transition: transform 0.42s cubic-bezier(0.5, 0, 0.8, 0.4) 0.32s, opacity 0.2s ease 0.55s;
+}
+.dy-tilt { position: absolute; inset: 0; transform-style: preserve-3d; }
+#pause.diary.show .dy-tilt { animation: dy-breathe 6s ease-in-out 1.1s infinite; }
+@keyframes dy-breathe {
+  0%, 100% { transform: rotate(-1.2deg) translateY(0); }
+  50% { transform: rotate(-0.6deg) translateY(calc(var(--u) * -0.6)); }
+}
+
+/* página (papel pautado com margem) */
+.dy-page {
+  position: absolute;
+  top: 0;
+  width: var(--dy-pw);
+  height: 100%;
+  color: var(--ink);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.16), transparent 9%), /* curva perto da lombada */
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--u) * 7.4 - 1px), rgba(90, 130, 200, 0.34) calc(var(--u) * 7.4 - 1px) calc(var(--u) * 7.4)),
+    radial-gradient(ellipse at 70% 20%, rgba(255, 252, 240, 0.6), transparent 60%),
+    var(--paper);
+  background-position: 0 0, 0 calc(var(--u) * 4.2), 0 0, 0 0;
+  box-shadow: inset 0 0 calc(var(--u) * 3) rgba(120, 90, 40, 0.22);
+}
+.dy-right {
+  left: var(--dy-pw);
+  border-radius: 0 calc(var(--u) * 1.6) calc(var(--u) * 1.6) 0;
+  padding: calc(var(--u) * 4.2) calc(var(--u) * 6) calc(var(--u) * 4) calc(var(--u) * 11);
+  display: flex;
+  flex-direction: column;
+  box-shadow: inset 0 0 calc(var(--u) * 3) rgba(120, 90, 40, 0.22), calc(var(--u) * 1.2) calc(var(--u) * 2) calc(var(--u) * 4) rgba(0, 0, 0, 0.45);
+}
+/* margem vermelha */
+.dy-right::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--u) * 8.6);
+  width: 2px;
+  background: rgba(214, 90, 90, 0.5);
+}
+/* grossura das folhas embaixo da página */
+.dy-right::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: calc(var(--u) * -0.6);
+  bottom: calc(var(--u) * -0.9);
+  height: calc(var(--u) * 1.2);
+  border-radius: 0 0 calc(var(--u) * 1.6) 0;
+  background: repeating-linear-gradient(180deg, #d8ccb0 0 1px, #eee4ca 1px 3px);
+  z-index: -1;
+}
+.dy-h {
+  /* ocupa duas linhas do caderno; a letra assenta na segunda */
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  height: calc(var(--u) * 14.8);
+  padding-bottom: calc(var(--u) * 0.9);
+  font-size: calc(var(--u) * 7.2);
+  line-height: 1;
+  transform: rotate(-2deg);
+  transform-origin: left bottom;
+}
+
+/* linhas do menu */
+.dy-list { position: relative; display: flex; flex-direction: column; }
+.dy-cursor {
+  position: absolute;
+  left: calc(var(--u) * -2);
+  right: calc(var(--u) * -1.5);
+  top: 0;
+  height: calc(var(--u) * 7.4);
+  z-index: 0;
+  pointer-events: none;
+  /* marca-texto: traço meio torto, com a ponta falhando */
+  background: linear-gradient(90deg, rgba(255, 226, 92, 0) 0, rgba(255, 226, 92, 0.75) 4%, rgba(255, 220, 80, 0.62) 90%, rgba(255, 226, 92, 0) 100%);
+  border-radius: 40% 60% 55% 45% / 60% 45% 55% 40%;
+  transform-origin: left;
+  transition: transform 0.32s var(--dy-ease), height 0.2s ease;
+  mix-blend-mode: multiply;
+}
+.dy-cursor.snap { transition: none; }
+.dy-cursor.danger { background: linear-gradient(90deg, rgba(255, 140, 140, 0), rgba(255, 140, 140, 0.6) 5%, rgba(255, 130, 130, 0.5) 90%, rgba(255, 140, 140, 0)); }
+#pause.diary .dy-cursor { animation: dy-mark 0.35s var(--dy-ease); }
+@keyframes dy-mark { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+.dy-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end; /* a letra assenta na linha do caderno */
+  gap: calc(var(--u) * 2);
+  width: 100%;
+  height: calc(var(--u) * 7.4);
+  padding: 0 0 calc(var(--u) * 0.9);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(var(--u) * 4.6);
+  text-align: left;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateX(calc(var(--u) * -1.5));
+  transition: opacity 0.3s ease, transform 0.3s var(--dy-ease);
+}
+#pause.diary.show .dy-row { opacity: 1; transform: none; transition-delay: calc(0.62s + var(--i) * 0.06s); }
+#pause.diary.show .dy-row.sel { transform: translateX(calc(var(--u) * 1.2)); transition-delay: 0s; }
+.dy-row.gap { margin-top: calc(var(--u) * 7.4); } /* pula uma linha */
+.dy-row.danger { color: #9a2b2b; }
+.dy-row.press .dy-lb { animation: dy-press 0.24s var(--dy-ease); }
+@keyframes dy-press { 50% { transform: scale(0.94); } }
+.dy-lb { flex: 1; white-space: nowrap; }
+.dy-val { display: flex; align-items: center; color: var(--ink); }
+.dy-arrow { opacity: 0; transform: translateX(-6px); transition: opacity 0.2s ease, transform 0.25s var(--dy-ease); }
+.dy-row.sel .dy-arrow { opacity: 1; transform: none; }
+
+/* caixinha desenhada (tela cheia) */
+.dy-sw {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 4.2);
+  height: calc(var(--u) * 4.2);
+  border: 2px solid var(--ink);
+  border-radius: 18% 30% 22% 26%;
+  transform: rotate(3deg);
+}
+.dy-sw i { font-style: normal; font-size: calc(var(--u) * 4.4); line-height: 1; opacity: 0; transform: scale(0.4) rotate(-20deg); transition: opacity 0.15s ease, transform 0.25s var(--dy-ease); }
+.dy-row.on .dy-sw i { opacity: 1; transform: none; }
+
+/* volume: risco de caneta com uma bolinha */
+.dy-sl { display: flex; align-items: center; gap: calc(var(--u) * 1.6); }
+.dy-tr { position: relative; width: calc(var(--u) * 17); height: calc(var(--u) * 3); cursor: pointer; }
+.dy-tr::before,
+.dy-fill {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%) rotate(-1deg);
+  border-radius: 2px;
+}
+.dy-tr::before { right: 0; background: var(--ink-soft); height: 1px; }
+.dy-fill { width: calc(var(--v, 1) * 100%); background: var(--ink); height: 3px; transition: width 0.18s var(--dy-ease); }
+.dy-knob {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--v, 1) * 100%);
+  width: calc(var(--u) * 2.2);
+  height: calc(var(--u) * 2.2);
+  border-radius: 50%;
+  background: var(--ink);
+  transform: translate(-50%, -50%);
+  transition: left 0.18s var(--dy-ease), transform 0.2s var(--dy-ease);
+}
+.dy-row.sel .dy-knob { transform: translate(-50%, -50%) scale(1.2); }
+.dy-row.drag .dy-fill,
+.dy-row.drag .dy-knob { transition: none; }
+.dy-pc { width: calc(var(--u) * 7); text-align: right; font-style: normal; font-size: calc(var(--u) * 3.6); }
+.dy-row.mute .dy-pc { text-decoration: line-through; }
+
+/* escolha ‹ Normal › */
+.dy-ch { display: flex; align-items: center; gap: calc(var(--u) * 0.6); }
+.dy-ch em {
+  display: inline-block;
+  min-width: calc(var(--u) * 13);
+  text-align: center;
+  font-style: normal;
+  font-size: calc(var(--u) * 4);
+  text-decoration: underline wavy rgba(35, 48, 110, 0.35);
+  text-underline-offset: 4px;
+}
+.dy-ch em.flip { animation: dy-flip 0.26s var(--dy-ease); }
+@keyframes dy-flip { from { opacity: 0; transform: translateX(calc(var(--d, 1) * 10px)); } }
+.dy-step { padding: 0 calc(var(--u) * 0.8); font-size: calc(var(--u) * 5); line-height: 1; cursor: pointer; }
+.dy-row:not(.sel) .dy-step { opacity: 0.3; }
+
+/* dicas de controle no pé da página, a lápis */
+.dy-help {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 0.6) calc(var(--u) * 2);
+  font-family: var(--font);
+  font-size: calc(var(--u) * 2.1);
+  color: rgba(60, 60, 80, 0.55);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+#pause.diary.show .dy-help { opacity: 1; transition-delay: 1s; }
+.dy-help kbd {
+  font-family: inherit;
+  padding: 0 0.35em;
+  margin-right: 0.15em;
+  border: 1px solid rgba(60, 60, 80, 0.4);
+  border-radius: 3px;
+}
+.dy-help .pad { filter: grayscale(1) brightness(0.6); }
+
+/* capa: gira na lombada e vira a página da esquerda */
+.dy-flip {
+  position: absolute;
+  left: var(--dy-pw);
+  top: 0;
+  width: var(--dy-pw);
+  height: 100%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 0.7s cubic-bezier(0.55, 0.05, 0.25, 1) 0.2s;
+  z-index: 2;
+}
+#pause.diary.show .dy-flip { transform: rotateY(-178deg); }
+#pause.diary.closing .dy-flip { transform: rotateY(0deg); transition: transform 0.42s cubic-bezier(0.5, 0, 0.6, 1); }
+.dy-cover,
+.dy-left { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.dy-cover {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 calc(var(--u) * 2) calc(var(--u) * 2) 0;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 5px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.45), transparent 8%),
+    #1d2236;
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.6) #151929, calc(var(--u) * 1.2) calc(var(--u) * 2) calc(var(--u) * 4) rgba(0, 0, 0, 0.5);
+}
+.dy-label {
+  position: absolute;
+  left: 22%;
+  top: 18%;
+  padding: calc(var(--u) * 1.2) calc(var(--u) * 4);
+  background: #efe5cc;
+  color: var(--ink);
+  font-size: calc(var(--u) * 5.4);
+  transform: rotate(-4deg);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+.dy-star {
+  position: absolute;
+  right: 18%;
+  bottom: 20%;
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 7);
+  background: #ff7aa8;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  transform: rotate(12deg);
+  opacity: 0.85;
+}
+.dy-elastic {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 12%;
+  width: calc(var(--u) * 1.4);
+  background: #0d0f18;
+}
+.dy-left {
+  left: 0;
+  transform: rotateY(180deg);
+  border-radius: calc(var(--u) * 1.6) 0 0 calc(var(--u) * 1.6);
+  padding: calc(var(--u) * 8) calc(var(--u) * 8) calc(var(--u) * 4) calc(var(--u) * 8);
+  background:
+    linear-gradient(270deg, rgba(0, 0, 0, 0.16), transparent 9%),
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--u) * 7.4 - 1px), rgba(90, 130, 200, 0.34) calc(var(--u) * 7.4 - 1px) calc(var(--u) * 7.4)),
+    var(--paper);
+  background-position: 0 0, 0 calc(var(--u) * 4.2), 0 0;
+}
+.dy-photo {
+  position: relative;
+  width: calc(var(--u) * 30);
+  padding: calc(var(--u) * 1.6) calc(var(--u) * 1.6) calc(var(--u) * 6);
+  background: #fbf8f1;
+  box-shadow: 0 calc(var(--u) * 0.6) calc(var(--u) * 1.6) rgba(0, 0, 0, 0.3);
+  transform: rotate(-5deg);
+}
+.dy-photo i {
+  display: block;
+  aspect-ratio: 1;
+  background: #2a2438 center / cover no-repeat;
+  image-rendering: pixelated;
+  filter: sepia(0.25) saturate(0.85);
+}
+.dy-tape {
+  position: absolute;
+  left: 30%;
+  top: calc(var(--u) * -2);
+  width: 40%;
+  height: calc(var(--u) * 4);
+  background: rgba(240, 230, 190, 0.7);
+  transform: rotate(4deg);
+}
+.dy-meta {
+  /* na grade: começa na 7ª linha, uma linha por item */
+  position: absolute;
+  left: calc(var(--u) * 8);
+  top: calc(var(--u) * 48.6);
+  display: flex;
+  flex-direction: column;
+  font-size: calc(var(--u) * 4.4);
+}
+.dy-meta > * { display: flex; align-items: flex-end; height: calc(var(--u) * 7.4); padding-bottom: calc(var(--u) * 0.9); }
+.dy-meta b { font-weight: 400; font-size: calc(var(--u) * 6); }
+.dy-meta span { color: var(--ink-soft); }
+.dy-doodle { position: absolute; right: calc(var(--u) * 9); bottom: calc(var(--u) * 11); width: calc(var(--u) * 16); height: calc(var(--u) * 14); }
+.dy-moon {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: calc(var(--u) * 8);
+  height: calc(var(--u) * 8);
+  border-radius: 50%;
+  box-shadow: calc(var(--u) * -1.6) calc(var(--u) * 0.8) 0 0 var(--ink-soft);
+  transform: rotate(-10deg);
+}
+.dy-doodle .s1,
+.dy-doodle .s2,
+.dy-doodle .s3 {
+  position: absolute;
+  width: calc(var(--u) * 2);
+  height: calc(var(--u) * 2);
+  background: var(--ink-soft);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+}
+.dy-doodle .s1 { left: 0; top: calc(var(--u) * 2); }
+.dy-doodle .s2 { left: calc(var(--u) * 4); top: calc(var(--u) * 9); transform: scale(0.7); }
+.dy-doodle .s3 { left: calc(var(--u) * 10); top: calc(var(--u) * 11); transform: scale(0.55); }
+
+/* fitinha marcador saindo de baixo */
+.dy-ribbon {
+  position: absolute;
+  left: calc(var(--dy-pw) * 1.55);
+  bottom: calc(var(--u) * -6);
+  width: calc(var(--u) * 2.4);
+  height: calc(var(--u) * 9);
+  background: #b8324a;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  z-index: -1;
+}

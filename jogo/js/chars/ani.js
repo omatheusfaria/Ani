@@ -56,6 +56,18 @@ export const ANI_CLIPS = {
     // guardando: o mesmo caminho de volta, mais rápido
     out: [[11, 0.05], [10, 0.05], [9, 0.05], [8, 0.05], [7, 0.05], [6, 0.06], [5, 0.06], [4, 0.06], [3, 0.05], [2, 0.05], [1, 0.06]],
   },
+  //   diario: assets/sprites/ani-diario.png → ani-diario-quadros.png (pausa do quarto)
+  //     0–1 segurando fechado · 2–5 solta o elástico e abre · 6–8 pega a caneta
+  //     9–17 escrevendo (cabeça baixa) · 18–19 guarda a caneta · 20–23 fecha
+  diario: {
+    url: new URL('../../assets/sprites/ani-diario-quadros.png', import.meta.url).href,
+    COUNT: 24,
+    seq: [[0, 0.12], [1, 0.1], [2, 0.08], [3, 0.08], [4, 0.08], [5, 0.1, 'abre'], [6, 0.09], [7, 0.09, 'caneta'], [8, 0.1]],
+    // escrevendo até fechar a pausa: vai e volta, com umas paradinhas de quem pensa
+    loop: [[9, 0.16], [10, 0.14], [11, 0.14], [12, 0.2], [13, 0.14], [14, 0.14], [15, 0.22], [16, 0.14], [17, 0.26],
+      [16, 0.14], [15, 0.14], [14, 0.16], [13, 0.14], [12, 0.14], [11, 0.2], [10, 0.14]],
+    out: [[18, 0.07], [19, 0.07], [20, 0.08], [21, 0.08, 'fecha'], [22, 0.08], [23, 0.1]],
+  },
 };
 // Malu: assets/sprites/malu-direita.png → malu-andando.png (mesmo processo)
 export const MALU_SPRITE = {

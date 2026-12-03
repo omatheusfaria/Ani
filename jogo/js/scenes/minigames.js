@@ -5,11 +5,14 @@ import { damp, clamp, ease, lerp } from '../engine/tween.js';
 // Minigames das barracas (Ato I)
 //
 //   baloes   – Estoure o balão: mira que balança (mão nervosa), 5 dardos
-//              para cada uma; a Malu joga depois. Quem estourar mais ganha.
+//              para cada uma; a Malu joga depois. Cada balão vale 1, 2 ou 3
+//              pontos (sorteado a cada partida; os de 2 e 3 têm plaquinha e
+//              são menores). Quem fizer mais pontos ganha.
 //   latas    – Derrube as latas: mira + força (segura e solta no ponto
 //              certo), física simples nas latas. 3 bolas cada.
 //   pescaria – Pescaria: o anzol segue a mira por cima da piscina; aperta
-//              para descer na hora em que a argolinha do patinho passa. 25 s.
+//              para descer na hora em que a argolinha do patinho passa. 25 s,
+//              ou até pescar todos os patinhos (aí acaba na hora, com bônus).
 //
 // Entradas: mouse (mira + clique), teclado (setas mira, Espaço/Enter lança),
 // controle (analógico mira, A lança: padMode 'aim').
@@ -289,21 +292,75 @@ function makeDart(color) {
   return g;
 }
 
+// plaquinha de pontos presa na frente do balão (2 = prata, 3 = ouro)
+const TAG_TEX = {};
+function tagTexture(v) {
+  if (TAG_TEX[v]) return TAG_TEX[v];
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const x = c.getContext('2d');
+  const [fill, edge, ink] = v === 3 ? ['#ffd34a', '#a86a10', '#3a2208'] : ['#eef0f6', '#7a7f96', '#1c2030'];
+  x.fillStyle = edge;
+  x.beginPath();
+  x.arc(16, 16, 15, 0, Math.PI * 2);
+  x.fill();
+  x.fillStyle = fill;
+  x.beginPath();
+  x.arc(16, 16, 12.5, 0, Math.PI * 2);
+  x.fill();
+  x.fillStyle = ink;
+  x.font = "700 21px 'Pixelify Sans', monospace";
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.fillText(String(v), 16, 17);
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return (TAG_TEX[v] = t);
+}
+// sorteio dos pontos: a maioria vale 1, alguns 2, poucos 3
+const pickValue = () => {
+  const r = Math.random();
+  return r < 0.13 ? 3 : r < 0.42 ? 2 : 1;
+};
+const VALUE_SIZE = { 1: 1, 2: 0.88, 3: 0.74 }; // quanto mais vale, menor (mais difícil)
+
 class Balloons extends Base {
   async run() {
     const W = this.park.balloonWall;
     this.W = W;
     W.paused = true;
-    for (const b of W.list) {
+    // garante uns de 3 e de 2 espalhados (sorteio + mínimo)
+    const vals = W.list.map(() => pickValue());
+    const force = (v, n) => {
+      while (vals.filter((x) => x === v).length < n) vals[Math.floor(Math.random() * vals.length)] = v;
+    };
+    force(3, 4);
+    force(2, 9);
+    W.list.forEach((b, i) => {
       b.visible = true;
-      b.scale.set(1, 1.15, 1);
       b.userData.pop = 0;
-    }
+      b.userData.value = vals[i];
+      b.userData.k = VALUE_SIZE[vals[i]];
+      b.scale.set(b.userData.k, 1.15 * b.userData.k, b.userData.k);
+      if (vals[i] > 1) {
+        const tag = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.064, 0.064),
+          new THREE.MeshBasicMaterial({ map: tagTexture(vals[i]), transparent: true, alphaTest: 0.5, depthWrite: false })
+        );
+        tag.position.set(0, -0.006, 0.074);
+        tag.scale.set(1 / b.userData.k, 1 / (1.15 * b.userData.k), 1); // a plaquinha não acompanha o tamanho
+        tag.userData.isTag = true;
+        b.add(tag);
+      }
+    })
     this.darts = [];
     this.score = { ani: 0, malu: 0 };
     this.ps.setRig(new V3(W.x, 1.42, -0.32), new V3(W.x, 1.4, W.z), 34, 2.6);
     this.game.mouse.set(0, 0);
-    this.hud.show({ kind: 'baloes', title: 'ESTOURE O BALÃO', sub: '5 DARDOS CADA · QUEM ESTOURAR MAIS GANHA' });
+    this.hud.show({ kind: 'baloes', title: 'ESTOURE O BALÃO', sub: '5 DARDOS CADA · BALÕES VALEM 1, 2 OU 3 PONTOS' });
     this.hud.ammo('dart', 5, 5);
     await this.wait(1.6);
     this.hud.titleOut();
@@ -337,9 +394,17 @@ class Balloons extends Base {
     this.darts = [];
     this.W.paused = false;
     for (const b of this.W.list) {
+      for (const c of [...b.children]) {
+        if (!c.userData.isTag) continue;
+        b.remove(c);
+        c.geometry.dispose();
+        c.material.dispose();
+      }
       b.visible = true;
       b.scale.set(1, 1.15, 1);
       b.userData.pop = 0;
+      b.userData.value = 1;
+      b.userData.k = 1;
     }
     this.cleanupFx();
   }
@@ -374,11 +439,13 @@ class Balloons extends Base {
   land(f) {
     const W = this.W;
     // acertou algum balão?
-    let best = null, bd = 0.085;
+    let best = null, bd = Infinity;
     for (const b of W.list) {
-      if (!b.visible) continue;
-      const d = Math.hypot((b.position.x - f.target.x) * 1, (b.position.y - f.target.y) / 1.15);
-      if (d < bd) {
+      if (!b.visible || b.userData.pop > 0) continue;
+      const k = b.userData.k || 1;
+      // distância relativa ao tamanho do balão (os pequenos são mais difíceis)
+      const d = Math.hypot(b.position.x - f.target.x, (b.position.y - f.target.y) / 1.15) / (0.085 * k);
+      if (d < 1 && d < bd) {
         bd = d;
         best = b;
       }
@@ -390,11 +457,13 @@ class Balloons extends Base {
       best.userData.pop = 0.001;
       const col = best.material.color.clone();
       this.burst(best.position.clone().add(new V3(0, 0, 0.04)), [col, col.clone().multiplyScalar(1.3), '#ffffff'], 12, { speed: 1.4, up: 0.3 });
+      const v = best.userData.value || 1;
       this.game.sfx.balloonPop?.(1);
-      this.shake(4);
-      this.score[f.who]++;
+      if (v > 1) [0, 4, 7].slice(0, v).forEach((n, i) => this.game.sfx.tone?.(1046 * Math.pow(2, n / 12), { type: 'triangle', dur: 0.08, vol: 0.03, delay: 0.06 + i * 0.06 }));
+      this.shake(3 + v);
+      this.score[f.who] += v;
       this.hud.score(f.who, this.score[f.who]);
-      this.hud.float('+1', px, py, f.who);
+      this.hud.float(`+${v}`, px, py, f.who + (v > 1 ? ' big v' + v : ''));
       this.hud.crossHit(f.who);
     } else {
       this.game.sfx.thunk?.();
@@ -407,8 +476,11 @@ class Balloons extends Base {
     const m = { x: 0, y: -0.2 };
     this.malu = m;
     for (let i = 0; i < 5; i++) {
-      const alive = this.W.list.filter((b) => b.visible);
-      const tgt = alive[Math.floor(Math.random() * alive.length)];
+      const alive = this.W.list.filter((b) => b.visible && !(b.userData.pop > 0));
+      // às vezes ela vai nos que valem mais, às vezes no primeiro que vê
+      const best = Math.max(...alive.map((b) => b.userData.value || 1));
+      const pool = Math.random() < 0.55 ? alive.filter((b) => (b.userData.value || 1) === best) : alive;
+      const tgt = pool[Math.floor(Math.random() * pool.length)];
       const v = tgt.position.clone().project(this.cam);
       const from = { x: m.x, y: m.y };
       const dur = rnd(0.7, 1.1);
@@ -439,10 +511,13 @@ class Balloons extends Base {
     for (const b of W.list) {
       if (b.userData.pop > 0) {
         b.userData.pop += dt;
-        const k = b.userData.pop;
-        if (k < 0.05) b.scale.setScalar(1 + k * 7);
+        const k = b.userData.pop, s = b.userData.k || 1;
+        if (k < 0.05) b.scale.setScalar((1 + k * 7) * s);
         else b.visible = false;
-      } else if (b.visible) b.scale.set(1, 1.15 + Math.sin(t * 2 + b.position.x * 9) * 0.02, 1);
+      } else if (b.visible) {
+        const s = b.userData.k || 1;
+        b.scale.set(s, (1.15 + Math.sin(t * 2 + b.position.x * 9) * 0.02) * s, s);
+      }
     }
     // dardo voando
     const f = this.flying;
@@ -481,6 +556,10 @@ class Balloons extends Base {
 // 2. Derrube as latas
 // ---------------------------------------------------------------
 const CAN_R = 0.062; // raio de colisão da lata (esfera no centro, um pouco generosa)
+const CAN_MIN = 0.116; // distância mínima entre latas (pouco menos que o espaço da pirâmide: 0,12)
+const CAN_UP = 0.06; // centro da lata em pé acima do apoio
+const CAN_LIE = 0.05; // deitada
+const GROUND = 0.07;
 const BALL_R = 0.035;
 const SWEET = [0.46, 0.62];
 
@@ -527,6 +606,9 @@ class Cans extends Base {
       c.w = new V3();
       c.awake = false;
       c.off = false;
+      c.moved = false;
+      c.rest = 0;
+      c.contact = false;
     }
   }
 
@@ -607,8 +689,12 @@ class Cans extends Base {
   }
 
   // ---- física (passos pequenos) ----
+  // Latas: cilindro aproximado por uma esfera nos choques, mas com chão/prateleira
+  // de verdade (altura muda se ela está em pé ou deitada), atrito por segundo (não
+  // por passo) e "sono": parada, ela dorme e só acorda com tranco ou sem apoio.
   step(dt) {
     const list = this.C.list;
+    const UP = new V3(0, 1, 0);
     for (const b of this.balls) {
       if (b.dead) continue;
       b.v.y -= G * dt;
@@ -626,8 +712,8 @@ class Cans extends Base {
             b.v.addScaledVector(n, -j / 1.5);
             c.v.addScaledVector(n, j);
             c.v.y += j * 0.15;
-            c.w.add(new V3().crossVectors(new V3(0, 1, 0), n).multiplyScalar(j * 9 + 4));
-            c.awake = true;
+            c.w.add(new V3().crossVectors(UP, n).multiplyScalar(j * 9 + 4));
+            this.wake(c);
             this.game.sfx.can?.(clamp(rel / 4));
             if (rel > 2) this.shake(2.5);
           }
@@ -648,29 +734,54 @@ class Cans extends Base {
         b.v.z *= 0.7;
       }
     }
-    // latas acordadas: gravidade, prateleira/chão, giro
+    // latas acordadas: gravidade, apoio (prateleira ou chão), atrito e giro
+    const fr = Math.exp(-dt * 2.6); // atrito de deslizar (por segundo)
+    const spin = Math.exp(-dt * 1.6);
     for (const c of list) {
       if (!c.awake) continue;
+      const P = c.mesh.position;
       c.v.y -= G * dt;
-      c.mesh.position.addScaledVector(c.v, dt);
+      P.addScaledVector(c.v, dt);
       const w = c.w.length();
       if (w > 1e-4) c.mesh.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(c.w.clone().divideScalar(w), w * dt));
+      c.w.multiplyScalar(spin);
       const s = this.shelfOf(c);
-      const onShelf = Math.abs(c.mesh.position.x - s.x) < s.hw && Math.abs(c.mesh.position.z - s.z) < s.hd;
-      const floor = onShelf ? s.y + 0.05 : 0.13;
-      if (c.mesh.position.y < floor && (onShelf ? c.mesh.position.y > s.y - 0.06 : true)) {
-        c.mesh.position.y = floor;
-        if (Math.abs(c.v.y) > 0.6) this.game.sfx.can?.(clamp(Math.abs(c.v.y) / 5) * 0.6);
-        c.v.y *= -0.25;
-        c.v.x *= 0.82;
-        c.v.z *= 0.82;
-        c.w.multiplyScalar(0.8);
+      const onShelf = Math.abs(P.x - s.x) < s.hw && Math.abs(P.z - s.z) < s.hd;
+      const up = UP.clone().applyQuaternion(c.mesh.quaternion);
+      const h = lerp(CAN_LIE, CAN_UP, Math.abs(up.y)); // em pé fica mais alta que deitada
+      const surf = onShelf && P.y > s.y - 0.08 ? s.y : GROUND;
+      c.contact = false;
+      if (P.y < surf + h) {
+        P.y = surf + h;
+        c.contact = true;
+        if (c.v.y < 0) {
+          if (c.v.y < -0.6) this.game.sfx.can?.(clamp(-c.v.y / 5) * 0.6);
+          c.v.y = c.v.y < -0.7 ? -c.v.y * 0.25 : 0;
+        }
+        c.v.x *= fr;
+        c.v.z *= fr;
+        // apoiada e devagar: assenta em pé ou deitada (não fica atravessando a madeira)
+        const sp = Math.hypot(c.v.x, c.v.z);
+        if (sp < 0.9) {
+          const tgt = Math.abs(up.y) > 0.7 ? UP.clone().multiplyScalar(Math.sign(up.y)) : new V3(up.x, 0, up.z).normalize();
+          const q = new THREE.Quaternion().setFromUnitVectors(up, tgt).multiply(c.mesh.quaternion);
+          c.mesh.quaternion.slerp(q, 1 - Math.exp(-dt * 7));
+          c.w.multiplyScalar(Math.exp(-dt * 6));
+        }
       }
-      if (c.mesh.position.z < -2.8) {
-        c.mesh.position.z = -2.8;
+      if (P.z < -2.8) {
+        P.z = -2.8;
         c.v.z *= -0.3;
       }
-      if (!c.off && (c.mesh.position.y < s.y - 0.02 || !onShelf)) c.off = true;
+      if (!c.off && (P.y < s.y - 0.02 || !onShelf)) c.off = true;
+      // parou: dorme (para de tremer)
+      const still = c.contact && c.v.length() < 0.07 && c.w.length() < 0.6;
+      c.rest = still ? (c.rest || 0) + dt : 0;
+      if (c.rest > 0.35) {
+        c.awake = false;
+        c.v.set(0, 0, 0);
+        c.w.set(0, 0, 0);
+      }
     }
     // lata × lata (empurra e passa o tranco adiante)
     for (let i = 0; i < list.length; i++)
@@ -679,35 +790,82 @@ class Cans extends Base {
         if (!a.awake && !b.awake) continue;
         const d = new V3().subVectors(b.mesh.position, a.mesh.position);
         const len = d.length();
-        const min = CAN_R * 1.75;
-        if (len < min && len > 1e-5) {
-          const n = d.divideScalar(len);
-          const rel = new V3().subVectors(a.v, b.v).dot(n);
-          if (rel > 0) {
+        if (len >= CAN_MIN || len < 1e-5) continue;
+        const n = d.divideScalar(len);
+        const rel = new V3().subVectors(a.v, b.v).dot(n);
+        if (rel > 0) {
+          if (a.awake && b.awake) {
             const jj = (1.3 * rel) / 2;
             a.v.addScaledVector(n, -jj);
             b.v.addScaledVector(n, jj);
-            if (jj > 0.15) {
-              a.awake = b.awake = true;
-              b.w.add(new V3().crossVectors(new V3(0, 1, 0), n).multiplyScalar(jj * 6));
-            }
+            if (jj > 0.15) b.w.add(new V3().crossVectors(UP, n).multiplyScalar(jj * 6));
+          } else {
+            // uma parada: se o tranco é forte ela acorda e divide; se não, a outra quica nela
+            const [mv, st, sg] = a.awake ? [a, b, 1] : [b, a, -1];
+            if (rel > 0.35) {
+              this.wake(st);
+              const jj = (1.3 * rel) / 2;
+              mv.v.addScaledVector(n, -jj * sg);
+              st.v.addScaledVector(n, jj * sg);
+              st.w.add(new V3().crossVectors(UP, n).multiplyScalar(jj * 6 * sg));
+            } else mv.v.addScaledVector(n, -1.2 * rel * sg);
           }
-          const push = (min - len) / 2;
-          if (a.awake) a.mesh.position.addScaledVector(n, -push);
-          if (b.awake) b.mesh.position.addScaledVector(n, push);
         }
+        // separa: quem está parado não sai do lugar
+        const push = CAN_MIN - len;
+        if (a.awake && b.awake) {
+          a.mesh.position.addScaledVector(n, -push / 2);
+          b.mesh.position.addScaledVector(n, push / 2);
+        } else if (a.awake) a.mesh.position.addScaledVector(n, -push);
+        else b.mesh.position.addScaledVector(n, push);
       }
-    // lata sem apoio embaixo cai
+    // latas paradas sem apoio caem (a de cima não fica flutuando)
     for (const c of list) {
-      if (c.awake) continue;
+      if (c.awake || c.off) continue;
+      const P = c.mesh.position;
       const s = this.shelfOf(c);
-      if (c.mesh.position.y < s.y + 0.1) continue;
-      const support = list.some((o) => o !== c && !o.off && Math.abs(o.mesh.position.y - (c.mesh.position.y - 0.12)) < 0.05 && Math.hypot(o.mesh.position.x - c.mesh.position.x, o.mesh.position.z - c.mesh.position.z) < 0.09);
-      if (!support) {
-        c.awake = true;
-        c.w.set(rnd(-2, 2), 0, rnd(-2, 2));
+      const onShelf = Math.abs(P.x - s.x) < s.hw && Math.abs(P.z - s.z) < s.hd;
+      if (!onShelf) {
+        this.wake(c);
+        continue;
+      }
+      if (P.y < s.y + 0.1) continue; // fileira de baixo: a prateleira segura
+      // quem está logo embaixo (e parado o bastante para servir de apoio)
+      const dxs = [];
+      for (const o of list) {
+        if (o === c || o.off) continue;
+        const dy = P.y - o.mesh.position.y;
+        if (dy < 0.07 || dy > 0.16) continue;
+        if (Math.abs(o.mesh.position.z - P.z) > 0.08) continue;
+        if (o.awake && o.v.length() > 0.3) continue;
+        const dx = o.mesh.position.x - P.x;
+        if (Math.abs(dx) < 0.1) dxs.push(dx);
+      }
+      // equilibrada: uma bem embaixo, ou apoio dos dois lados; já mexida, aceita qualquer apoio
+      const ok = c.moved ? dxs.length > 0 : dxs.some((dx) => Math.abs(dx) < 0.03) || (dxs.some((dx) => dx < -0.015) && dxs.some((dx) => dx > 0.015));
+      if (!ok) {
+        // tomba para o lado que ficou sem apoio
+        const side = dxs.length ? -Math.sign(dxs.reduce((a, b) => a + b, 0)) : Math.random() < 0.5 ? -1 : 1;
+        this.wake(c);
+        c.v.set(side * rnd(0.25, 0.45), 0, rnd(-0.05, 0.08));
+        c.w.set(rnd(-0.6, 0.6), 0, -side * rnd(3, 5));
       }
     }
+  }
+
+  // espera as latas da pirâmide pararem (ou caírem) antes de contar; no máximo 2,6 s
+  async settle(p) {
+    await this.wait(0.5);
+    for (let t = 0; t < 2.1; t += 0.1) {
+      if (!this.C.list.some((c) => c.p === p && c.awake && !(c.off && c.contact))) break;
+      await this.wait(0.1);
+    }
+  }
+
+  wake(c) {
+    c.awake = true;
+    c.moved = true;
+    c.rest = 0;
   }
 
   update(dt, t) {
@@ -728,7 +886,7 @@ class Cans extends Base {
       b.dead = true;
       this.cur = null;
       const p = b.who === 'ani' ? 0 : 1;
-      this.ps.tweens.wait(0.6).then(() => {
+      this.settle(p).then(() => {
         const k = this.knocked(p);
         const got = k - this.before;
         this.score[b.who] = k;
@@ -765,6 +923,8 @@ class Fishing extends Base {
     P.speed = 1.7;
     for (const d of P.ducks.children) d.userData.caught = false;
     this.caught = 0;
+    this.total = P.ducks.children.length; // o pato pescado sai do grupo: guarda o total
+    this.allCaught = false;
     this.time = TIME;
     const c = P.center;
     // de cima, atrás das luzinhas do toldo (nada aceso colado na câmera)
@@ -780,10 +940,11 @@ class Fishing extends Base {
     await new Promise((r) => (this.done = r));
     this.playing = false;
     this.hud.timer(null);
-    await this.wait(0.8);
+    await this.wait(this.allCaught ? 0.4 : 0.8);
     const n = this.caught;
     this.game.sfx[n >= 3 ? 'win' : 'shimmer']?.();
-    this.hud.banner(`<small>FIM DE JOGO</small>${n} ${n === 1 ? 'PATINHO' : 'PATINHOS'}`, 'result ' + (n >= 3 ? 'win' : 'tie'), 2.6);
+    const head = this.allCaught ? `PEGOU TODOS · SOBRARAM ${Math.ceil(this.timeLeft)}s` : 'FIM DE JOGO';
+    this.hud.banner(`<small>${head}</small>${n} ${n === 1 ? 'PATINHO' : 'PATINHOS'}`, 'result ' + (n >= 3 ? 'win' : 'tie'), 2.6);
     await this.wait(2.8);
     return { res: n >= 3 ? 'win' : n > 0 ? 'tie' : 'lose', n, nums: this.nums || [] };
   }
@@ -892,6 +1053,15 @@ class Fishing extends Base {
       if (C.t > 1.1) {
         C.duck.visible = false;
         this.carry = null;
+        // pescou o último: não fica esperando o relógio acabar
+        if (this.playing && this.caught >= this.total) {
+          this.allCaught = true;
+          this.timeLeft = this.time;
+          this.playing = false;
+          this.hud.banner('TODOS!', 'ani', 1.0);
+          this.game.sfx.win?.();
+          this.done?.();
+        }
       }
     }
     this.hook.position.set(this.hx, this.carry ? this.carry.duck.position.y + 0.1 : hy, this.hz);

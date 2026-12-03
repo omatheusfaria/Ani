@@ -8,6 +8,7 @@ import { POST_THOUGHTS } from '../phone/posts.js';
 import { AniSprite, AniTop, ANI_TRAVESSEIRO } from '../chars/ani.js';
 import { setGlow, squash } from './furniture.js';
 import { createCinema } from './cinema.js';
+import { PIXEL_OPTIONS } from './menu.js';
 import { PixelRenderer } from '../engine/renderer.js';
 
 // ===============================================================
@@ -105,6 +106,17 @@ const DARK_LINES = [
 ];
 
 const titleCase = (t) => t.charAt(0) + t.slice(1).toLowerCase();
+
+// Pausa no quarto: a Ani tira o diário e o menu é a página dele (teste; para comparar
+// com a pausa antiga, abra o jogo com ?pausa=simples).
+const DIARY_PAUSE = new URLSearchParams(location.search).get('pausa') !== 'simples';
+const DIARY_INFO = {
+  owner: 'Ani',
+  avatar: 'assets/sprites/protagonista_retrato.png',
+  chapter: 'Ato I',
+  place: 'o quarto',
+  time: '23:47',
+};
 const isAncestor = (a, o) => {
   for (; o; o = o.parent) if (o === a) return true;
   return false;
@@ -2024,7 +2036,7 @@ export class QuartoScene {
       if (['inspect-in', 'inspect-out', 'zen-in', 'zen-out'].includes(this.mode)) return;
     }
     if (e.code === 'Escape') {
-      if (ui.pauseOpen) return ui.pause(null);
+      if (ui.pauseOpen) return this.closePause();
       if (this.mode === 'phone' && this.app.back()) return;
       if (this.mode === 'photo') return this.toMenu();
       this.openPause();
@@ -2163,12 +2175,83 @@ export class QuartoScene {
 
   openPause() {
     const { ui, sfx } = this.game;
+    if (ui.pauseOpen) return;
     sfx.back();
     this.keys.clear();
-    ui.pause([
-      { label: 'CONTINUAR', action: () => ui.pause(null) },
-      { label: 'MENU PRINCIPAL', action: () => { ui.pause(null); this.toMenu(); } },
-    ]);
+    if (!DIARY_PAUSE) {
+      ui.pause([
+        { label: 'CONTINUAR', action: () => this.closePause() },
+        { label: 'MENU PRINCIPAL', action: () => { this.closePause(); this.toMenu(); } },
+      ]);
+      return;
+    }
+    // andando pelo quarto: ela para, vira para o livro (à esquerda), abre o diário e fica
+    // escrevendo (folha ani-diario); a câmera chega um pouco e deixa ela à direita do quadro
+    this.diaryPose = this.mode === 'side' && !this.busy && !this.script && this.ani.held == null && !this.ani.anim;
+    if (this.diaryPose) {
+      this.vel = this.velZ = 0;
+      this.pauseFacing = this.ani.facing;
+      this.ani.facing = -1;
+      this.ani.play('diario', { onEvent: (e) => (e === 'caneta' ? sfx.click() : e === 'fecha' ? sfx.thump() : null) });
+    }
+    ui.interact(null);
+    const { settings, renderer } = this.game;
+    const pxNow = () => PIXEL_OPTIONS.find((p) => p.rows === settings.rows) || PIXEL_OPTIONS[1];
+    ui.pause(
+      [
+        { label: 'Continuar', action: () => this.closePause() },
+        {
+          group: '', label: 'Som', kind: 'slider',
+          get: () => settings.volume,
+          set: (v) => {
+            settings.volume = v;
+            sfx.setVolume(v);
+            this.game.saveSettings();
+          },
+        },
+        {
+          label: 'Pixels', kind: 'choice',
+          get: () => titleCase(pxNow().label),
+          step: (d) => {
+            const n = PIXEL_OPTIONS.length;
+            settings.rows = PIXEL_OPTIONS[(PIXEL_OPTIONS.indexOf(pxNow()) + d + n) % n].rows;
+            renderer.setRows(settings.rows);
+            this.game.saveSettings();
+          },
+        },
+        { label: 'Tela cheia', kind: 'toggle', get: () => !!document.fullscreenElement, action: () => this.toggleFullscreen() },
+        { group: '', label: 'Menu principal', tone: 'danger', action: () => { this.closePause(); this.toMenu(); } },
+      ],
+      { diary: DIARY_INFO }
+    );
+  }
+
+  closePause() {
+    const { ui, sfx } = this.game;
+    if (ui.pauseOpen) sfx.back();
+    ui.pause(null);
+    this.endDiaryPose();
+  }
+
+  // guarda o diário: fecha (o "out" da folha) e volta para o lado que ela olhava
+  endDiaryPose() {
+    if (!this.diaryPose) return;
+    this.diaryPose = false;
+    if (this.ani.anim?.name === 'diario') this.ani.release();
+    if (this.pauseFacing) this.ani.facing = this.pauseFacing;
+  }
+
+  toggleFullscreen() {
+    const { ui } = this.game;
+    if (document.fullscreenElement) return void document.exitFullscreen?.();
+    // o navegador só aceita logo depois de clique/tecla; pelo controle, avisa e o próximo clique entra
+    const fail = () => {
+      ui.toast('USE F11 OU CLIQUE PARA TELA CHEIA');
+      this.game.wantFullscreen = true;
+    };
+    const req = document.documentElement.requestFullscreen?.();
+    if (req?.catch) req.catch(fail);
+    else if (!req) fail();
   }
 
   async toMenu() {
@@ -2299,7 +2382,7 @@ export class QuartoScene {
       const back = this.keys.has('KeyS') || this.keys.has('ArrowDown');
       let dir = (right ? 1 : 0) - (left ? 1 : 0);
       let dirZ = (back ? 1 : 0) - (fwd ? 1 : 0); // W = para o fundo, S = para a câmera
-      if (!dir && !dirZ) {
+      if (!dir && !dirZ && !ui.pauseOpen) {
         // analógico do controle: inclinar pouco = passo lento
         const st = this.game.pad?.move();
         if (st) {
@@ -2307,6 +2390,11 @@ export class QuartoScene {
           dirZ = st.y;
         }
       }
+      if (ui.pauseOpen) dir = dirZ = 0;
+      // a pausa fechou por fora (atalho, troca de cena): ela guarda o diário
+      if (!ui.pauseOpen && this.diaryPose) this.endDiaryPose();
+      // saiu andando enquanto fechava o diário: guarda de uma vez
+      if ((dir || dirZ) && !ui.pauseOpen && this.ani.anim?.name === 'diario') this.ani.stopClip();
       let animSpeed;
       if (this.script) {
         // andando sozinha (cutscene curtinha, ex.: ir até a cama)
@@ -2342,15 +2430,18 @@ export class QuartoScene {
 
       // câmera lateral acompanha com um pouco de folga à frente
       // (a câmera fica do lado de fora da parede da frente, como num diorama)
-      const target = clamp(this.x + this.ani.facing * 0.45, -1.15, 1.15);
-      this.camX = damp(this.camX, target, 3, dt);
+      // diário aberto: a câmera chega perto e deixa ela à direita (o livro fica à esquerda)
+      this.diaryK = damp(this.diaryK || 0, this.diaryPose && ui.pauseOpen ? 1 : 0, 4, dt);
+      const dk = ease.inOutSine(clamp(this.diaryK));
+      const target = this.diaryPose ? this.x - 0.86 : clamp(this.x + this.ani.facing * 0.45, -1.15, 1.15);
+      this.camX = damp(this.camX, target, this.diaryPose ? 4 : 3, dt);
       // recua um pouco quando ela vem para a frente (o tamanho dela muda menos e os pés não somem)
       this.camZ = damp(this.camZ, (this.z - lane.z) * 0.45, 2.5, dt);
-      this.sideCam.position.set(this.camX, 1.5 + Math.sin(t * 0.6) * 0.008, 3.35 + this.camZ);
-      this.sideCam.lookAt(this.camX, 0.98 - this.camZ * 0.15, -1.2 + this.camZ);
+      this.sideCam.position.set(this.camX, 1.5 - dk * 0.18 + Math.sin(t * 0.6) * 0.008, 3.35 + this.camZ - dk * 1.05);
+      this.sideCam.lookAt(this.camX, 0.98 - this.camZ * 0.15 - dk * 0.06, -1.2 + this.camZ);
 
       // balão de interação + brilho pulsando no objeto mais perto
-      const it = this.busy ? null : this.nearestInteractable();
+      const it = this.busy || ui.pauseOpen ? null : this.nearestInteractable();
       const dark = this.room.light < 0.5;
       const glowObj = it && !dark ? it.obj || null : null;
       if (glowObj !== this.glowObj) {

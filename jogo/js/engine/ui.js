@@ -416,16 +416,18 @@ export class UI {
       this.pauseRefresh = null;
       this.pauseOpts = null;
       this.pauseCursor = null;
-      if (el.classList.contains('phone') && el.classList.contains('show')) {
-        // sai deslizando; o conteúdo some depois da animação
+      const diary = el.classList.contains('diary');
+      if ((el.classList.contains('phone') || diary) && el.classList.contains('show')) {
+        // sai deslizando (o diário fecha antes de descer); o conteúdo some depois da animação
         el.classList.remove('show');
         el.classList.add('closing');
+        if (diary) this.sfx.page?.();
         this.pauseT = setTimeout(() => {
-          el.classList.remove('phone', 'closing');
+          el.classList.remove('phone', 'diary', 'closing');
           el.innerHTML = '';
-        }, 320);
+        }, diary ? 760 : 320);
       } else {
-        el.classList.remove('show', 'phone', 'closing');
+        el.classList.remove('show', 'phone', 'diary', 'closing');
         el.innerHTML = '';
       }
       const w = this.pauseWaiters || [];
@@ -437,7 +439,8 @@ export class UI {
     this.pauseSent = false;
     el.classList.remove('closing');
     if (opts.phone) return this.phonePause(options, opts.phone);
-    el.classList.remove('phone');
+    if (opts.diary) return this.diaryPause(options, opts.diary);
+    el.classList.remove('phone', 'diary');
     el.innerHTML = '<div class="pause-box"><div class="pause-title">PAUSA</div></div>';
     const box = el.querySelector('.pause-box');
     this.pauseBtns = options.map((o, i) => {
@@ -454,6 +457,60 @@ export class UI {
     });
     this.pauseSel = -1;
     this.pauseSelect(0, true);
+    el.classList.add('show');
+  }
+
+  // opts.diary: a Ani tira o diário e o menu é a página dele (quarto). Mesmas opções do
+  // celular ({ owner, avatar, chapter, place, time }); a capa abre como um livro de verdade.
+  diaryPause(options, dy) {
+    const el = this.el.pause;
+    const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    let rows = '';
+    options.forEach((o, i) => {
+      const kind = o.kind || 'link';
+      let val = '';
+      if (kind === 'link') val = '<span class="dy-arrow">→</span>';
+      else if (kind === 'toggle') val = '<span class="dy-sw"><i>✗</i></span>';
+      else if (kind === 'slider') val = '<span class="dy-sl"><span class="dy-tr"><i class="dy-fill"></i><b class="dy-knob"></b></span><em class="dy-pc"></em></span>';
+      else if (kind === 'choice') val = '<span class="dy-ch"><span class="dy-step" data-d="-1">‹</span><em></em><span class="dy-step" data-d="1">›</span></span>';
+      const gap = i > 0 && o.group !== undefined ? ' gap' : '';
+      rows += `<button class="dy-row k-${kind}${o.tone ? ' ' + o.tone : ''}${gap}" style="--i:${i}"><span class="dy-lb">${esc(o.label)}</span><span class="dy-val">${val}</span></button>`;
+    });
+    const kb = (k) => `<kbd>${k}</kbd>`;
+    el.innerHTML = `
+      <div class="dy-shade"></div>
+      <div class="dy-book"><div class="dy-tilt">
+        <div class="dy-page dy-right">
+          <div class="dy-h">${esc(dy.title || 'pausa.')}</div>
+          <div class="dy-list"><div class="dy-cursor"></div>${rows}</div>
+          <div class="dy-help">
+            <span class="ph-kb">${kb('↑')}${kb('↓')} escolher</span><span class="ph-kb">${kb('←')}${kb('→')} ajustar</span><span class="ph-kb">${kb('Enter')} ok</span><span class="ph-kb">${kb('Esc')} voltar</span>
+            <span class="ph-pad">${glyph('dpad')} escolher</span><span class="ph-pad">${glyph('a')} ok</span><span class="ph-pad">${glyph('b')} voltar</span>
+          </div>
+        </div>
+        <div class="dy-flip">
+          <div class="dy-cover"><span class="dy-label">${esc(dy.label || 'diário')}</span><i class="dy-star"></i><i class="dy-elastic"></i></div>
+          <div class="dy-page dy-left">
+            <div class="dy-photo"><i style="background-image:url('${dy.avatar}')"></i><b class="dy-tape"></b></div>
+            <div class="dy-meta">
+              <b>${esc(dy.owner)}</b>
+              <span>${esc(dy.chapter)}</span>
+              <span>${esc(dy.place)}${dy.time ? ' · ' + esc(dy.time) : ''}</span>
+            </div>
+            <div class="dy-doodle"><i class="dy-moon"></i><i class="s1"></i><i class="s2"></i><i class="s3"></i></div>
+          </div>
+        </div>
+        <div class="dy-ribbon"></div>
+      </div></div>`;
+    this.wirePause(el, options, 'dy');
+    el.classList.remove('phone');
+    el.classList.add('diary');
+    this.pauseSel = -1;
+    this.pauseSelect(0, true);
+    this.pauseCursor(0, true);
+    this.sfx.whooshSoft?.();
+    setTimeout(() => this.pauseOpen && this.sfx.page?.(), 260); // a capa abrindo
+    void el.offsetWidth; // reinicia as animações de entrada
     el.classList.add('show');
   }
 
@@ -517,10 +574,25 @@ export class UI {
         </div>
       </div></div></div>`;
 
-    const listEl = el.querySelector('.ph-list');
-    const cursor = el.querySelector('.ph-cursor');
+    this.wirePause(el, options, 'ph');
+    el.classList.remove('diary');
+    el.classList.add('phone');
+    this.pauseSel = -1;
+    this.pauseSelect(0, true);
+    this.pauseCursor(0, true);
+    void el.offsetWidth; // reinicia as animações de entrada
+    el.classList.add('show');
+  }
+
+
+  // Liga as linhas da pausa (celular 'ph' ou diário 'dy'): mesmas classes com outro prefixo.
+  // Linhas, cursor deslizante, chaves, barra de volume e escolhas ‹ ›.
+  wirePause(el, options, P) {
+    this.pauseP = P;
+    const listEl = el.querySelector(`.${P}-list`);
+    const cursor = el.querySelector(`.${P}-cursor`);
     this.pauseOpts = options;
-    this.pauseBtns = [...el.querySelectorAll('.ph-row')];
+    this.pauseBtns = [...el.querySelectorAll(`.${P}-row`)];
     this.pauseRefresh = () => {
       this.pauseBtns?.forEach((b, i) => {
         const o = options[i];
@@ -528,9 +600,9 @@ export class UI {
         else if (o.kind === 'slider') {
           const v = Math.max(0, Math.min(1, o.get()));
           b.style.setProperty('--v', v);
-          b.querySelector('.ph-pc').textContent = `${Math.round(v * 100)}%`;
+          b.querySelector(`.${P}-pc`).textContent = `${Math.round(v * 100)}%`;
           b.classList.toggle('mute', v === 0);
-        } else if (o.kind === 'choice') b.querySelector('.ph-ch em').textContent = o.get();
+        } else if (o.kind === 'choice') b.querySelector(`.${P}-ch em`).textContent = o.get();
       });
     };
     // o destaque desliza até a linha escolhida (com uma molinha no fim)
@@ -554,7 +626,7 @@ export class UI {
         this.phoneActivate(i);
       });
       if (o.kind === 'choice')
-        b.querySelectorAll('.ph-step').forEach((s) =>
+        b.querySelectorAll(`.${P}-step`).forEach((s) =>
           s.addEventListener('click', (e) => {
             e.stopPropagation();
             this.pauseSelect(i, true);
@@ -563,7 +635,7 @@ export class UI {
         );
       if (o.kind === 'slider') {
         // arrastar na barra
-        const tr = b.querySelector('.ph-tr');
+        const tr = b.querySelector(`.${P}-tr`);
         const at = (e) => {
           const r = tr.getBoundingClientRect();
           const v = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 20) / 20;
@@ -599,12 +671,6 @@ export class UI {
       document.addEventListener('fullscreenchange', () => this.pauseRefresh?.());
     }
     this.pauseRefresh();
-    el.classList.add('phone');
-    this.pauseSel = -1;
-    this.pauseSelect(0, true);
-    this.pauseCursor(0, true);
-    void el.offsetWidth; // reinicia as animações de entrada
-    el.classList.add('show');
   }
 
   // Enter / clique numa linha do celular
@@ -647,7 +713,7 @@ export class UI {
     } else if (o.kind === 'choice') {
       o.step(d);
       this.sfx.toggle();
-      const em = b.querySelector('.ph-ch em');
+      const em = b.querySelector(`.${this.pauseP || 'ph'}-ch em`);
       em.style.setProperty('--d', d);
       em.classList.remove('flip');
       void em.offsetWidth;
