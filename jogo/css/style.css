@@ -1554,16 +1554,19 @@ body.pad #game {
   --dy-h: min(66vh, 540px, calc((100vw - 32px) / 1.62));
   --u: calc(var(--dy-h) / 100);
   --dy-pw: calc(var(--u) * 74); /* largura de uma página */
-  --ink: #1c2763;
-  --ink-soft: rgba(35, 48, 110, 0.55);
+  /* lápis grafite (cinza-chumbo, com um brilho leve) */
+  --ink: #3a3a42;
+  --ink-soft: rgba(58, 58, 66, 0.55);
   --paper: #efe5cc;
   --dy-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
   font-family: 'Reenie Beanie', var(--hand);
 }
-/* tinta de caneta: traço tremido e falhado (filtro SVG #dy-ink) e um pouco de peso no risco */
+/* grafite: traço tremido e granulado (filtro SVG #dy-ink), com peso de lápis macio e
+   um brilho de grafite por cima (a mistura multiplica no papel) */
 #pause.diary .dy-ink {
   filter: url(#dy-ink);
-  text-shadow: 0.6px 0 0 currentColor, 0 0.5px 0 currentColor, -0.3px 0.2px 0 currentColor;
+  text-shadow: 0.5px 0 0 currentColor, 0 0.45px 0 rgba(58, 58, 66, 0.8), -0.4px 0.2px 0 rgba(90, 90, 100, 0.55);
+  mix-blend-mode: multiply;
 }
 .dy-row:nth-child(3n) .dy-lb { transform: rotate(-0.8deg) translateY(1px); }
 .dy-row:nth-child(3n + 1) .dy-lb { transform: rotate(0.6deg); }
@@ -1705,7 +1708,7 @@ body.pad #game {
 #pause.diary.show .dy-row { opacity: 1; transform: none; transition-delay: calc(0.62s + var(--i) * 0.06s); }
 #pause.diary.show .dy-row.sel { transform: translateX(calc(var(--u) * 1.2)); transition-delay: 0s; }
 .dy-row.gap { margin-top: calc(var(--u) * 7.4); } /* pula uma linha */
-.dy-row.danger { color: #9a2b2b; }
+.dy-row.danger { color: #8e3a3c; } /* lápis de cor vermelho, apagado */
 .dy-row.press .dy-lb { animation: dy-press 0.24s var(--dy-ease); }
 @keyframes dy-press { 50% { transform: scale(0.94); } }
 .dy-lb { flex: 1; white-space: nowrap; }
@@ -1766,7 +1769,7 @@ body.pad #game {
   text-align: center;
   font-style: normal;
   font-size: calc(var(--u) * 5.8);
-  text-decoration: underline wavy rgba(35, 48, 110, 0.35);
+  text-decoration: underline wavy rgba(58, 58, 66, 0.35);
   text-underline-offset: 4px;
 }
 .dy-ch em.flip { animation: dy-flip 0.26s var(--dy-ease); }
@@ -1934,4 +1937,42 @@ body.pad #game {
   background: #b8324a;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
   z-index: -1;
+}
+
+/* pausa desenhada pelo app do celular do jogo (quarto): o HTML só guarda o estado */
+#pause.inapp {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* trevo desenhado na página da esquerda (assets/sprites/trevo.png), no lugar da foto */
+.dy-clover {
+  position: absolute;
+  left: calc(var(--u) * 8);
+  top: calc(var(--u) * 4);
+  width: calc(var(--u) * 32);
+  aspect-ratio: 1;
+  transform: rotate(-8deg);
+}
+.dy-clover i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: center / contain no-repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.9;
+  filter: saturate(0.85) contrast(1.05);
+}
+
+/* latas: mira em cima da torre da Malu (não é a da Ani) */
+.mg-cross[data-state='wrong'] i {
+  border-color: #ff5a5a;
+  box-shadow: 0 0 0 2px rgba(10, 8, 16, 0.7), 0 0 14px rgba(255, 80, 80, 0.7);
+  transform: scale(0.9);
+}
+.mg-cross[data-state='wrong'] i::before {
+  background: linear-gradient(#ff5a5a 0 9px, transparent 9px calc(100% - 9px), #ff5a5a calc(100% - 9px));
+}
+.mg-cross[data-state='wrong'] i::after {
+  background: linear-gradient(90deg, #ff5a5a 0 9px, transparent 9px calc(100% - 9px), #ff5a5a calc(100% - 9px));
 }

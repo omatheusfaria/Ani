@@ -10,7 +10,8 @@ import { damp, clamp, ease, lerp } from '../engine/tween.js';
 //              descobre ao estourar). Quem fizer mais pontos ganha.
 //   latas    – Derrube as latas: mira + força (segura e solta no ponto
 //              certo), física simples nas latas. 3 bolas cada, cada uma na
-//              sua pirâmide (a mira não passa para a da Malu). Derrubou todas
+//              sua pirâmide: mirando na da Malu a mira fica vermelha e, se
+//              tentar jogar, a bola não sai e a Ani pensa alto. Derrubou todas
 //              antes de acabar as bolas: a vez passa e cada bola que sobrou
 //              vale +2.
 //   pescaria – Pescaria: o anzol segue a mira por cima da piscina; aperta
@@ -518,8 +519,14 @@ const CAN_LIE = 0.05; // deitada
 const GROUND = 0.07;
 const BALL_R = 0.035;
 const SWEET = [0.46, 0.62];
-const AIM_GAP = 0.08; // quanto a mira da Ani para antes do meio da barraca
 const BONUS_PER_BALL = 2;
+const POND_SPEED = 0.95; // controle na pescaria: anzol (piscina inteira ≈ 0,9 s com o analógico todo)
+// a Ani tenta jogar na torre da Malu (vai alternando)
+const WRONG_TOWER = [
+  'Essa é a torre da Malu.',
+  'Não posso jogar nessa. A minha é a da esquerda.',
+  'A Malu tá me olhando torto. A da esquerda, Ani.',
+];
 
 class Cans extends Base {
   async run() {
@@ -601,15 +608,30 @@ class Cans extends Base {
     this.charging = null;
     this.hud.meter(null);
     const m = this.game.mouse;
+    // mirando na torre da Malu: não joga (a bola fica) e a Ani se toca
+    if (this.onMaluSide(m.x, m.y)) return this.wrongTower();
     this.throwBall('ani', m.x, m.y, pw);
+  }
+
+  // o ponto mirado está na metade da Malu (a pirâmide da direita)?
+  onMaluSide(nx, ny) {
+    const s0 = this.C.shelves[0];
+    const P = this.rayPlane(nx, ny, new THREE.Plane(new V3(0, 0, 1), -s0.z));
+    return !!P && P.x > this.C.x;
+  }
+
+  wrongTower() {
+    const { sfx, ui } = this.game;
+    sfx.deny?.();
+    this.shake(1.5);
+    const i = (this.wrongN = (this.wrongN || 0) + 1);
+    ui.say(WRONG_TOWER[(i - 1) % WRONG_TOWER.length], { hold: 1.8 });
   }
 
   throwBall(who, nx, ny, power) {
     const shelf = this.C.shelves[who === 'ani' ? 0 : 1];
     const P = this.rayPlane(nx, ny, new THREE.Plane(new V3(0, 0, 1), -shelf.z));
     if (!P) return;
-    // cada uma joga na sua pirâmide: o ponto mirado não passa do meio da barraca
-    if (who === 'ani') P.x = Math.min(P.x, this.C.x - AIM_GAP);
     this.left--;
     this.busy = true;
     this.hud.ammo('ball', 3, this.left);
@@ -874,13 +896,11 @@ class Cans extends Base {
         if (b.who === 'malu') this.ballDone?.();
       });
     }
-    // miras (a da Ani não atravessa o meio da barraca: a pirâmide da direita é da Malu)
+    // miras (em cima da pirâmide da Malu a mira fica vermelha: não é a sua)
     if (this.turn === 'ani' && this.left > 0 && !this.busy) {
       const m = this.game.mouse;
-      const s0 = this.C.shelves[0];
-      const lim = new V3(this.C.x - AIM_GAP, s0.y + 0.15, s0.z).project(this.cam).x;
-      if (m.x > lim) m.x = lim;
-      this.hud.cross('ani', ...this.px(m.x, m.y), this.charging ? 'charge' : '');
+      const wrong = this.onMaluSide(m.x, m.y);
+      this.hud.cross('ani', ...this.px(m.x, m.y), wrong ? 'wrong' : this.charging ? 'charge' : '');
     } else this.hud.cross('ani', null);
     if (this.malu) this.hud.cross('malu', ...this.px(this.malu.x, this.malu.y));
     else this.hud.cross('malu', null);
@@ -990,7 +1010,39 @@ class Fishing extends Base {
     const c = this.P.center;
     // anzol segue a mira no plano da água (preso dentro da piscina)
     const m = this.game.mouse;
-    const hit = this.rayPlane(m.x, m.y, new THREE.Plane(new V3(0, 1, 0), -0.72));
+    // controle/teclado: o analógico move o ANZOL direto na água, com a mesma velocidade em
+    // qualquer parte da piscina (pela tela, a perspectiva deixava o fundo rápido demais e a
+    // mira fugia da piscina e "travava" na borda). A mira vai junto com o anzol.
+    const k = this.keys;
+    const usingKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyW', 'KeyS'].some((c) => k.has(c));
+    const stick = this.game.inputMode === 'pad' || usingKeys;
+    const last = this.lastM || (this.lastM = { x: m.x, y: m.y });
+    if (stick && !this.dipping && !this.carry) {
+      const aspect = window.innerHeight / window.innerWidth;
+      if (this.u == null) {
+        this.u = (this.hx - c.x) / 0.6;
+        this.v = (this.hz - c.z) / 0.3;
+      }
+      this.u += ((m.x - last.x) / aspect) * POND_SPEED;
+      this.v -= (m.y - last.y) * POND_SPEED; // para cima na tela = mais para o fundo da piscina
+      const r = Math.hypot(this.u, this.v);
+      if (r > 1) {
+        this.u /= r;
+        this.v /= r;
+      }
+      this.hx = damp(this.hx, c.x + this.u * 0.6, 18, dt);
+      this.hz = damp(this.hz, c.z + this.v * 0.3, 18, dt);
+      // a mira fica em cima do anzol (sem sair da piscina)
+      const pr = new V3(c.x + this.u * 0.6, 0.72, c.z + this.v * 0.3).project(this.cam);
+      m.set(pr.x, pr.y);
+      last.x = m.x;
+      last.y = m.y;
+    } else {
+      this.u = null; // mouse de novo: recalcula a partir do anzol quando voltar ao controle
+      last.x = m.x;
+      last.y = m.y;
+    }
+    const hit = stick ? null : this.rayPlane(m.x, m.y, new THREE.Plane(new V3(0, 1, 0), -0.72));
     if (hit && !this.dipping && !this.carry) {
       let dx = (hit.x - c.x) / 0.6, dz = (hit.z - c.z) / 0.3;
       const r = Math.hypot(dx, dz);

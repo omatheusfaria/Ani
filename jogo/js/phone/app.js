@@ -339,6 +339,88 @@ function wallpaper() {
   return c;
 }
 
+
+// engrenagem dos Ajustes (botão que o polegar toca para abrir a pausa)
+function gear(ctx, cx, cy, r, color) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  const teeth = 8;
+  for (let i = 0; i < teeth * 2; i++) {
+    const a = (i / (teeth * 2)) * Math.PI * 2;
+    const rr = i % 2 ? r * 0.78 : r;
+    const a0 = a - Math.PI / (teeth * 2) * 0.55, a1 = a + Math.PI / (teeth * 2) * 0.55;
+    ctx.lineTo(Math.cos(a0) * rr, Math.sin(a0) * rr);
+    ctx.lineTo(Math.cos(a1) * rr, Math.sin(a1) * rr);
+  }
+  ctx.closePath();
+  ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2, true);
+  ctx.fill('evenodd');
+  ctx.restore();
+}
+
+// ícones brancos dos Ajustes (os mesmos nomes da pausa do parque)
+function glyph(ctx, name, cx, cy) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 0.8;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (name === 'play') {
+    ctx.moveTo(-1.6, -2.6);
+    ctx.lineTo(2.6, 0);
+    ctx.lineTo(-1.6, 2.6);
+    ctx.closePath();
+    ctx.fill();
+  } else if (name === 'sound') {
+    ctx.moveTo(-3, -1.1);
+    ctx.lineTo(-1.6, -1.1);
+    ctx.lineTo(0.4, -2.8);
+    ctx.lineTo(0.4, 2.8);
+    ctx.lineTo(-1.6, 1.1);
+    ctx.lineTo(-3, 1.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0.6, 0, 1.8, -0.9, 0.9);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0.6, 0, 3, -0.9, 0.9);
+    ctx.stroke();
+  } else if (name === 'grid') {
+    for (const [x, y] of [[-2.6, -2.6], [0.4, -2.6], [-2.6, 0.4], [0.4, 0.4]]) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, 2.2, 2.2, 0.4);
+      ctx.fill();
+    }
+  } else if (name === 'expand') {
+    const c = (x, y, dx, dy) => {
+      ctx.moveTo(x + dx * 1.5, y);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x, y + dy * 1.5);
+    };
+    c(-2.6, -2.6, 1, 1);
+    c(2.6, -2.6, -1, 1);
+    c(-2.6, 2.6, 1, -1);
+    c(2.6, 2.6, -1, -1);
+    ctx.stroke();
+  } else if (name === 'home') {
+    ctx.moveTo(-2.8, -0.2);
+    ctx.lineTo(0, -2.8);
+    ctx.lineTo(2.8, -0.2);
+    ctx.moveTo(-1.9, -0.9);
+    ctx.lineTo(-1.9, 2.6);
+    ctx.lineTo(1.9, 2.6);
+    ctx.lineTo(1.9, -0.9);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 // ===============================================================
 
 export class PhoneApp {
@@ -390,6 +472,7 @@ export class PhoneApp {
     this.padSel = null; // item escolhido pelo controle
     this.padMem = {}; // o último item de cada tela (voltar do post cai na mesma foto)
     this.focusR = null; // moldura (anima até o item)
+    this.sheet = null; // pausa: "Ajustes" do sistema por cima do app
   }
 
   // -------------------------------------------------------------
@@ -496,6 +579,7 @@ export class PhoneApp {
 
   die() {
     this.modal = null;
+    this.sheet = null;
     this.dead = true;
     this.deadT = 0;
     this.ptr.down = false;
@@ -503,6 +587,17 @@ export class PhoneApp {
   }
 
   pointerDown(x, y) {
+    if (this.sheet) {
+      // Ajustes aberto: a barra de volume segue o dedo; o resto vira toque no soltar
+      Object.assign(this.ptr, { down: true, moved: false, x0: x, y0: y, lastY: y, lastT: this.time });
+      const h = this.hitAt(x, y);
+      if (h?.drag) {
+        this.sheet.drag = h;
+        h.drag(x);
+        this.onEvent('tap');
+      }
+      return;
+    }
     if (this.trans || this.dead) return;
     Object.assign(this.ptr, { down: true, moved: false, x0: x, y0: y, lastY: y, lastT: this.time });
     this.vel = 0;
@@ -512,6 +607,10 @@ export class PhoneApp {
   pointerMove(x, y) {
     const p = this.ptr;
     if (!p.down) return;
+    if (this.sheet) {
+      this.sheet.drag?.drag(x);
+      return;
+    }
     const key = this.scrollKey();
     const dy = y - p.lastY;
     if (!p.moved && Math.abs(y - p.y0) > 3) p.moved = true;
@@ -530,6 +629,10 @@ export class PhoneApp {
     const p = this.ptr;
     if (!p.down) return;
     p.down = false;
+    if (this.sheet?.drag) {
+      this.sheet.drag = null;
+      return;
+    }
     if (!p.moved) this.tap(x, y);
     else if (this.time - p.lastT > 0.08) this.vel = 0;
   }
@@ -539,12 +642,20 @@ export class PhoneApp {
   }
 
   wheel(dy) {
-    if (this.dead || this.modal) return;
+    if (this.dead || this.modal || this.sheet) return;
     if (!this.scrollKey()) return;
     this.vel = clamp(this.vel + dy * 3.2, -1400, 1400);
   }
 
   tap(x, y) {
+    if (this.sheet) {
+      const h = this.hitAt(x, y);
+      if (h?.action) {
+        this.onEvent('tap');
+        h.action(x, y);
+      }
+      return;
+    }
     if (this.dead || this.locked) return;
     if (this.modal) {
       // botão OK do aviso
@@ -577,6 +688,11 @@ export class PhoneApp {
   update(dt) {
     this.time += dt;
     this.dt = dt;
+    if (this.sheet) {
+      const S = this.sheet;
+      S.t += dt;
+      if (S.closing && (S.ct += dt) > 0.3) this.sheet = null;
+    }
     if (this.dead) this.deadT += dt;
     if (this.modal) this.modal.t += dt;
 
@@ -704,9 +820,201 @@ export class PhoneApp {
     }
     this.drawStatus(ctx, this.trans ? this.trans.to : this.screen);
     if (this.modal) this.drawLowBattery(ctx);
-    if (this.padOn && !this.trans && !this.locked) this.drawFocus(ctx);
+    if (this.sheet) {
+      this.hits = []; // por baixo da folha nada responde
+      this.focusR = null;
+      this.drawSettings(ctx);
+      this.drawStatus(ctx, 'sheet');
+    } else if (this.padOn && !this.trans && !this.locked) this.drawFocus(ctx);
     else this.focusR = null;
     this.texture.needsUpdate = true;
+  }
+
+  // -------------------------------------------------------------
+  // Pausa no celular: os "Ajustes" do sistema, por cima do app.
+  // O estado (opções, seleção, teclado e controle) é o mesmo da pausa do parque, em
+  // engine/ui.js (com o HTML escondido); aqui só desenha e trata o toque.
+  // Abre com a engrenagem no canto que o polegar toca, e a folha sobe.
+  // -------------------------------------------------------------
+
+  openSettings(ui, info) {
+    this.sheet = { ui, info, t: 0, closing: false, ct: 0, sw: {}, sel: 0 };
+    this.ptr.down = false;
+    this.vel = 0;
+  }
+
+  closeSettings() {
+    const S = this.sheet;
+    if (!S || S.closing) return;
+    S.closing = true;
+    S.ct = 0;
+    S.drag = null;
+  }
+
+  drawSettings(ctx) {
+    const S = this.sheet, ui = S.ui;
+    const opts = ui.pauseOpts || [];
+    const dt = this.dt || 1 / 60;
+    // 1) engrenagem aparece no canto (0–0,16 s), o polegar toca (≈0,2 s); 2) a folha sobe
+    const up = S.closing ? 1 - ease.inCubic(clamp(S.ct / 0.26)) : ease.outCubic(clamp((S.t - 0.3) / 0.36));
+    ctx.fillStyle = `rgba(0, 0, 0, ${0.55 * up})`;
+    ctx.fillRect(0, 0, W, H);
+    if (!S.closing && S.t < 0.62) {
+      const g = ease.outBack(clamp(S.t / 0.16));
+      const pressed = S.t > 0.18 && S.t < 0.34;
+      const gx = 90, gy = 198; // flutuando onde o polegar dela alcança (o toque bate no botão)
+      ctx.save();
+      ctx.globalAlpha = 1 - clamp((S.t - 0.4) / 0.2);
+      ctx.translate(gx, gy);
+      ctx.scale(g * (pressed ? 0.86 : 1), g * (pressed ? 0.86 : 1));
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 10;
+      circle(ctx, 0, 0, 10, pressed ? 'rgba(130, 130, 145, 0.92)' : 'rgba(40, 40, 52, 0.88)');
+      circle(ctx, 0, 0, 7.4, pressed ? 'rgba(255, 255, 255, 0.35)' : 'rgba(255, 255, 255, 0.16)');
+      ctx.shadowBlur = 0;
+      gear(ctx, 0, 0, 5, '#f2f2f7');
+      ctx.restore();
+    }
+    if (up <= 0.001) return;
+
+    ctx.save();
+    ctx.translate(0, (1 - up) * H * 0.9);
+    // fundo (o mesmo da pausa do parque)
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0e0d18');
+    bg.addColorStop(1, '#08080e');
+    rrect(ctx, 0, 0, W, H, 7, bg);
+    const glow = ctx.createRadialGradient(W / 2, -10, 4, W / 2, -10, 110);
+    glow.addColorStop(0, 'rgba(92, 82, 170, 0.34)');
+    glow.addColorStop(1, 'rgba(92, 82, 170, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, 90);
+    rrect(ctx, 56, 14.5, 20, 2, 1, 'rgba(235, 235, 245, 0.3)'); // alça da folha
+    txt(ctx, 'Ajustes', 8, 19, { size: 15, weight: 700, color: '#f2f2f7' });
+
+    // cartão dela (como o topo dos Ajustes)
+    let y = 40;
+    rrect(ctx, 6, y, 120, 26, 5, 'rgba(255, 255, 255, 0.075)');
+    avatar(ctx, this.selfImg, 19, y + 13, 8.5);
+    txt(ctx, S.info.owner, 31, y + 5.5, { size: 9.4, weight: 700, color: '#f2f2f7' });
+    txt(ctx, `${S.info.chapter} · ${S.info.place}`, 31, y + 15.5, { font: 'tiny', color: 'rgba(235, 235, 245, 0.55)' });
+    y += 31;
+
+    const RH = 19;
+    const live = up > 0.97 && !S.closing;
+    const sel = ui.pauseSel;
+    const blocks = [];
+    opts.forEach((o, i) => {
+      if (i === 0 || o.group !== undefined) blocks.push({ label: o.group || '', note: o.note || '', rows: [] });
+      blocks[blocks.length - 1].rows.push(i);
+    });
+    for (const b of blocks) {
+      if (b.label) {
+        txt(ctx, b.label.toUpperCase(), 12, y + 1, { font: 'tiny', color: 'rgba(235, 235, 245, 0.45)' });
+        y += 8;
+      }
+      rrect(ctx, 6, y, 120, b.rows.length * RH, 5, 'rgba(255, 255, 255, 0.075)');
+      b.rows.forEach((i, j) => {
+        const o = opts[i], ry = y + j * RH, kind = o.kind || 'link';
+        if (i === sel) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(6, ry, 120, RH, j === 0 ? (b.rows.length === 1 ? 5 : [5, 5, 0, 0]) : j === b.rows.length - 1 ? [0, 0, 5, 5] : 0);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+          ctx.fill();
+          ctx.restore();
+        }
+        if (j) {
+          ctx.fillStyle = 'rgba(84, 84, 88, 0.5)';
+          ctx.fillRect(25, ry, 101, 0.35);
+        }
+        const isSel = i === sel;
+        const s = isSel ? 1.1 : 1;
+        ctx.save();
+        ctx.translate(16.5, ry + RH / 2);
+        ctx.scale(s, s);
+        if (isSel) {
+          ctx.shadowColor = o.color || '#888';
+          ctx.shadowBlur = 6;
+        }
+        rrect(ctx, -4.6, -4.6, 9.2, 9.2, 2.4, o.color || '#8a8a96');
+        ctx.shadowBlur = 0;
+        glyph(ctx, o.icon, 0, 0);
+        ctx.restore();
+        txt(ctx, o.label, 25, ry + 5.2, { size: 8.6, weight: 500, color: o.tone === 'danger' ? '#ff6b70' : '#f2f2f7' });
+        const sub = 'rgba(235, 235, 245, 0.42)';
+        let hit = { id: 'pz' + i, x: 6, y: ry, w: 120, h: RH };
+        if (kind === 'link') {
+          txt(ctx, '›', 121, ry + 4, { size: 11, weight: 600, color: sub, align: 'right' });
+          hit.action = () => {
+            ui.pauseSelect(i, true);
+            ui.phoneActivate(i);
+          };
+        } else if (kind === 'toggle') {
+          const on = !!o.get();
+          S.sw[i] = damp(S.sw[i] ?? (on ? 1 : 0), on ? 1 : 0, 16, dt);
+          const k = S.sw[i];
+          rrect(ctx, 105, ry + 4.5, 19, 10, 5, `rgba(${lerp(120, 48, k)}, ${lerp(120, 201, k)}, ${lerp(128, 94, k)}, ${lerp(0.36, 1, k)})`);
+          circle(ctx, 110 + k * 9, ry + 9.5, 4, '#ffffff');
+          hit.action = () => {
+            ui.pauseSelect(i, true);
+            ui.phoneActivate(i);
+          };
+        } else if (kind === 'slider') {
+          const v = clamp(o.get());
+          const x0 = 50, x1 = 99;
+          rrect(ctx, x0, ry + 8.8, x1 - x0, 1.6, 0.8, 'rgba(120, 120, 128, 0.36)');
+          rrect(ctx, x0, ry + 8.8, (x1 - x0) * v, 1.6, 0.8, o.color || '#f2f2f7');
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.4)';
+          ctx.shadowBlur = 3;
+          circle(ctx, x0 + (x1 - x0) * v, ry + 9.6, isSel ? 3.6 : 3.1, '#ffffff');
+          ctx.restore();
+          txt(ctx, v === 0 ? 'mudo' : Math.round(v * 100) + '%', 124, ry + 6.2, { font: 'tiny', color: sub, align: 'right' });
+          const setX = (x) => {
+            ui.pauseSelect(i, true);
+            const nv = Math.round(clamp((x - x0) / (x1 - x0)) * 20) / 20;
+            if (nv !== o.get()) {
+              o.set(nv);
+              ui.pauseRefresh?.();
+            }
+          };
+          hit.drag = setX;
+          hit.action = setX;
+        } else if (kind === 'choice') {
+          txt(ctx, '‹', 79, ry + 4.3, { size: 10, weight: 600, color: isSel ? '#f2f2f7' : sub, align: 'center' });
+          txt(ctx, String(o.get()), 101, ry + 6, { size: 8, weight: 500, color: sub, align: 'center' });
+          txt(ctx, '›', 122, ry + 4.3, { size: 10, weight: 600, color: isSel ? '#f2f2f7' : sub, align: 'center' });
+          hit.action = (x) => {
+            ui.pauseSelect(i, true);
+            ui.pauseAdjust(x < 101 ? -1 : 1);
+          };
+        }
+        if (live) this.hits.push(hit);
+      });
+      y += b.rows.length * RH;
+      if (b.note) {
+        txt(ctx, b.note, 12, y + 2.5, { font: 'tiny', color: 'rgba(235, 235, 245, 0.4)' });
+        y += 9;
+      }
+      y += 7;
+    }
+    // jogando no controle: o anel de foco (o mesmo do app) na linha escolhida
+    if (live && this.padOn) {
+      const h = this.hits.find((o) => o.id === 'pz' + sel);
+      if (h) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(h.x - 1, h.y - 1, h.w + 2, h.h + 2, 5);
+        ctx.shadowColor = 'rgba(160, 200, 255, 0.95)';
+        ctx.shadowBlur = 8 + Math.sin(this.time * 5) * 3;
+        ctx.lineWidth = 0.8;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
   }
 
   // -------------------------------------------------------------

@@ -135,7 +135,8 @@ window.addEventListener('pointerdown', (e) => {
   pendingFullscreen();
   pad.useKeyboard();
   toNdc(e);
-  if (ui.pauseOpen) return;
+  if (ui.pauseOpen && !ui.pauseInApp) return; // pausa no app do celular: o toque vai para a cena
+  if (ui.pauseOpen) return void game.current?.onPointerDown?.(e);
   // clique na fala: 1º completa o texto, 2º pula. Na caixa/balão sempre; no resto
   // da tela só quando o clique não tem outro uso (no celular o clique toca na tela)
   if (e.button === 0) {
@@ -146,7 +147,7 @@ window.addEventListener('pointerdown', (e) => {
 });
 window.addEventListener('pointerup', (e) => {
   toNdc(e);
-  if (ui.pauseOpen) return;
+  if (ui.pauseOpen && !ui.pauseInApp) return;
   game.current?.onPointerUp?.(e);
 });
 window.addEventListener('wheel', (e) => {

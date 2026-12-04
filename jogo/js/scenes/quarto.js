@@ -112,10 +112,18 @@ const titleCase = (t) => t.charAt(0) + t.slice(1).toLowerCase();
 const DIARY_PAUSE = new URLSearchParams(location.search).get('pausa') !== 'simples';
 const DIARY_INFO = {
   owner: 'Ani',
-  avatar: 'assets/sprites/protagonista_retrato.png',
+  photo: 'assets/sprites/trevo.png', // o desenho do trevo colado na página
   chapter: 'Ato I',
   place: 'o quarto',
   time: '23:47',
+};
+// pausa com o celular na mão: "Ajustes" no próprio app (phone/app.js → drawSettings)
+const PHONE_PAUSE_INFO = {
+  clock: '23:47',
+  owner: 'Ani',
+  avatar: 'assets/sprites/protagonista_retrato.png',
+  chapter: 'Ato I',
+  place: 'o quarto',
 };
 const isAncestor = (a, o) => {
   for (; o; o = o.parent) if (o === a) return true;
@@ -2000,6 +2008,7 @@ export class QuartoScene {
     }
     if (e.button !== 0) return;
     if (this.mode !== 'phone' || this.raise < 0.8) return;
+    if (this.game.ui.pauseOpen && !this.app.sheet) return;
     const c = this.screenCoords();
     if (c?.on) this.app.pointerDown(c.x, c.y);
   }
@@ -2011,6 +2020,8 @@ export class QuartoScene {
     this.app.pointerMove(c.x, c.y);
     const hit = c.on ? this.app.hitAt(c.x, c.y) : null;
     this.app.hoverHit = hit?.id || null;
+    // Ajustes abertos: passar o mouse escolhe a linha (como na pausa do parque)
+    if (this.app.sheet && hit?.id?.startsWith('pz')) this.game.ui.pauseSelect(+hit.id.slice(2));
     this.game.canvas.style.cursor = hit ? 'pointer' : c.on ? 'grab' : 'default';
   }
 
@@ -2022,7 +2033,7 @@ export class QuartoScene {
   }
 
   onWheel(e) {
-    if (this.mode !== 'phone') return;
+    if (this.mode !== 'phone' || this.game.ui.pauseOpen) return;
     if (e.pad) this.app.padLoose = true; // rolou com o analógico: a seleção acompanha
     this.app.wheel(e.deltaY);
   }
@@ -2173,6 +2184,36 @@ export class QuartoScene {
     return false;
   }
 
+  // opções da pausa (as mesmas do parque; o diário ignora ícones e cores)
+  pauseOptions() {
+    const { settings, renderer, sfx } = this.game;
+    const pxNow = () => PIXEL_OPTIONS.find((p) => p.rows === settings.rows) || PIXEL_OPTIONS[1];
+    return [
+      { label: 'Continuar', icon: 'play', color: '#30c95e', action: () => this.closePause() },
+      {
+        group: 'Som e tela', label: 'Som', icon: 'sound', color: '#ff3b6b', kind: 'slider',
+        get: () => settings.volume,
+        set: (v) => {
+          settings.volume = v;
+          sfx.setVolume(v);
+          this.game.saveSettings();
+        },
+      },
+      {
+        label: 'Pixels', icon: 'grid', color: '#7a5cff', kind: 'choice',
+        get: () => titleCase(pxNow().label),
+        step: (d) => {
+          const n = PIXEL_OPTIONS.length;
+          settings.rows = PIXEL_OPTIONS[(PIXEL_OPTIONS.indexOf(pxNow()) + d + n) % n].rows;
+          renderer.setRows(settings.rows);
+          this.game.saveSettings();
+        },
+      },
+      { label: 'Tela cheia', icon: 'expand', color: '#1e8bff', kind: 'toggle', get: () => !!document.fullscreenElement, action: () => this.toggleFullscreen() },
+      { group: '', label: 'Menu principal', icon: 'home', color: '#8a8a96', tone: 'danger', action: () => { this.closePause(); this.toMenu(); } },
+    ];
+  }
+
   openPause() {
     const { ui, sfx } = this.game;
     if (ui.pauseOpen) return;
@@ -2185,6 +2226,19 @@ export class QuartoScene {
       ]);
       return;
     }
+    // com o celular na mão: o polegar toca na engrenagem e os Ajustes abrem na própria tela
+    if (this.mode === 'phone' && !this.app.dead && this.raise >= 0.8) {
+      this.app.cancelPointer();
+      ui.pause(this.pauseOptions(), { phone: PHONE_PAUSE_INFO, inApp: true });
+      this.app.openSettings(ui, PHONE_PAUSE_INFO);
+      const tok = this.token;
+      this.tweens.wait(0.2).then(() => {
+        if (tok !== this.token || !this.app.sheet) return;
+        this.press = 1;
+        sfx.tap();
+      });
+      return;
+    }
     // andando pelo quarto: ela para, vira para o livro (à esquerda), abre o diário e fica
     // escrevendo (folha ani-diario); a câmera chega um pouco e deixa ela à direita do quadro
     this.diaryPose = this.mode === 'side' && !this.busy && !this.script && this.ani.held == null && !this.ani.anim;
@@ -2195,35 +2249,7 @@ export class QuartoScene {
       this.ani.play('diario', { onEvent: (e) => (e === 'caneta' ? sfx.click() : e === 'fecha' ? sfx.thump() : null) });
     }
     ui.interact(null);
-    const { settings, renderer } = this.game;
-    const pxNow = () => PIXEL_OPTIONS.find((p) => p.rows === settings.rows) || PIXEL_OPTIONS[1];
-    ui.pause(
-      [
-        { label: 'Continuar', action: () => this.closePause() },
-        {
-          group: '', label: 'Som', kind: 'slider',
-          get: () => settings.volume,
-          set: (v) => {
-            settings.volume = v;
-            sfx.setVolume(v);
-            this.game.saveSettings();
-          },
-        },
-        {
-          label: 'Pixels', kind: 'choice',
-          get: () => titleCase(pxNow().label),
-          step: (d) => {
-            const n = PIXEL_OPTIONS.length;
-            settings.rows = PIXEL_OPTIONS[(PIXEL_OPTIONS.indexOf(pxNow()) + d + n) % n].rows;
-            renderer.setRows(settings.rows);
-            this.game.saveSettings();
-          },
-        },
-        { label: 'Tela cheia', kind: 'toggle', get: () => !!document.fullscreenElement, action: () => this.toggleFullscreen() },
-        { group: '', label: 'Menu principal', tone: 'danger', action: () => { this.closePause(); this.toMenu(); } },
-      ],
-      { diary: DIARY_INFO }
-    );
+    ui.pause(this.pauseOptions(), { diary: DIARY_INFO });
   }
 
   closePause() {
@@ -2231,6 +2257,7 @@ export class QuartoScene {
     if (ui.pauseOpen) sfx.back();
     ui.pause(null);
     this.endDiaryPose();
+    if (this.app.sheet) this.app.closeSettings(); // a folha dos Ajustes desce
   }
 
   // guarda o diário: fecha (o "out" da folha) e volta para o lado que ela olhava
@@ -2309,6 +2336,8 @@ export class QuartoScene {
     this.hdState.active = phoneModes && this.camera === this.fpCam && this.phoneRig.visible;
     if (phoneModes) {
       this.app.padOn = this.mode === 'phone' && this.game.inputMode === 'pad';
+      // a pausa no app só vale com os Ajustes na tela (o celular apagou, a cena mudou: fecha)
+      if (this.game.ui.pauseInApp && (!this.app.sheet || this.app.sheet.closing || this.mode !== 'phone')) this.game.ui.pause(null);
       this.app.update(dt);
       if (this.mode === 'phone') this.updateBattery(dt);
 

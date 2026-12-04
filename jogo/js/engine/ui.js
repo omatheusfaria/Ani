@@ -407,11 +407,15 @@ export class UI {
   //   group (abre um grupo; '' = grupo sem título), note (rodapé do grupo), icon, color, tone: 'danger' e
   //   kind: 'link' (padrão: confirma e roda action), 'toggle' (get() → bool, action
   //   alterna), 'slider' (get() → 0..1, set(v)) ou 'choice' (get() → texto, step(±1)).
+  // opts.inApp (com opts.phone): a mesma pausa do celular, mas desenhada pelo app do celular
+  //   do jogo (phone/app.js → drawSettings). O HTML existe (teclado, controle, ajustes) e fica
+  //   invisível; o mouse passa para a cena, que entrega o toque ao app.
   pause(options, opts = {}) {
     const el = this.el.pause;
     clearTimeout(this.pauseT);
     if (!options) {
       this.pauseOpen = false;
+      this.pauseInApp = false;
       this.pauseBtns = null;
       this.pauseRefresh = null;
       this.pauseOpts = null;
@@ -423,11 +427,11 @@ export class UI {
         el.classList.add('closing');
         if (diary) this.sfx.page?.();
         this.pauseT = setTimeout(() => {
-          el.classList.remove('phone', 'diary', 'closing');
+          el.classList.remove('phone', 'diary', 'closing', 'inapp');
           el.innerHTML = '';
         }, diary ? 760 : 320);
       } else {
-        el.classList.remove('show', 'phone', 'diary', 'closing');
+        el.classList.remove('show', 'phone', 'diary', 'closing', 'inapp');
         el.innerHTML = '';
       }
       const w = this.pauseWaiters || [];
@@ -437,7 +441,9 @@ export class UI {
     }
     this.pauseOpen = true;
     this.pauseSent = false;
+    this.pauseInApp = !!opts.inApp;
     el.classList.remove('closing');
+    el.classList.toggle('inapp', this.pauseInApp);
     if (opts.phone) return this.phonePause(options, opts.phone);
     if (opts.diary) return this.diaryPause(options, opts.diary);
     el.classList.remove('phone', 'diary');
@@ -477,13 +483,13 @@ export class UI {
       rows += `<button class="dy-row k-${kind}${o.tone ? ' ' + o.tone : ''}${gap}" style="--i:${i}"><span class="dy-lb dy-ink">${esc(o.label)}</span><span class="dy-val dy-ink">${val}</span></button>`;
     });
     const kb = (k) => `<kbd>${k}</kbd>`;
-    // tinta de caneta: o contorno treme um pouco (displacement) e a tinta falha em pontinhos
+    // grafite: o contorno treme um pouco (displacement) e o lápis falha no grão do papel
     const ink = `<svg class="dy-defs" width="0" height="0" aria-hidden="true" style="position:absolute">
       <filter id="dy-ink" x="-5%" y="-20%" width="110%" height="140%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="wob"/>
-        <feDisplacementMap in="SourceGraphic" in2="wob" scale="1.4" xChannelSelector="R" yChannelSelector="G" result="shaky"/>
-        <feTurbulence type="fractalNoise" baseFrequency="1.9" numOctaves="1" seed="11" result="grain"/>
-        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.62" result="holes"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="4" result="wob"/>
+        <feDisplacementMap in="SourceGraphic" in2="wob" scale="1.3" xChannelSelector="R" yChannelSelector="G" result="shaky"/>
+        <feTurbulence type="fractalNoise" baseFrequency="2.8" numOctaves="2" seed="11" result="grain"/>
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.9 1.62" result="holes"/>
         <feComposite in="shaky" in2="holes" operator="in"/>
       </filter></svg>`;
     el.innerHTML = `${ink}
@@ -500,7 +506,9 @@ export class UI {
         <div class="dy-flip">
           <div class="dy-cover"><span class="dy-label dy-ink">${esc(dy.label || 'diário')}</span><i class="dy-star"></i><i class="dy-elastic"></i></div>
           <div class="dy-page dy-left">
-            <div class="dy-photo"><i style="background-image:url('${dy.avatar}')"></i><b class="dy-tape"></b></div>
+            ${dy.photo
+              ? `<div class="dy-clover"><i style="background-image:url('${dy.photo}')"></i></div>` // desenho direto na página
+              : `<div class="dy-photo"><i style="background-image:url('${dy.avatar}')"></i><b class="dy-tape"></b></div>`}
             <div class="dy-meta dy-ink">
               <b>${esc(dy.owner)}</b>
               <span>${esc(dy.chapter)}</span>
