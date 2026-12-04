@@ -1561,12 +1561,12 @@ body.pad #game {
   --dy-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
   font-family: 'Reenie Beanie', var(--hand);
 }
-/* grafite: traço tremido e granulado (filtro SVG #dy-ink), com peso de lápis macio e
-   um brilho de grafite por cima (a mistura multiplica no papel) */
+/* grafite: traço tremido e granulado (filtro SVG #dy-ink), com peso de lápis macio.
+   Sem mix-blend-mode aqui: dentro da capa que gira em 3D ele faz o Chrome (com GPU)
+   achatar a virada e mostrar o verso da capa no lugar da página da esquerda. */
 #pause.diary .dy-ink {
   filter: url(#dy-ink);
   text-shadow: 0.5px 0 0 currentColor, 0 0.45px 0 rgba(58, 58, 66, 0.8), -0.4px 0.2px 0 rgba(90, 90, 100, 0.55);
-  mix-blend-mode: multiply;
 }
 .dy-row:nth-child(3n) .dy-lb { transform: rotate(-0.8deg) translateY(1px); }
 .dy-row:nth-child(3n + 1) .dy-lb { transform: rotate(0.6deg); }
@@ -1815,7 +1815,7 @@ body.pad #game {
 #pause.diary.show .dy-flip { transform: rotateY(-178deg); }
 #pause.diary.closing .dy-flip { transform: rotateY(0deg); transition: transform 0.42s cubic-bezier(0.5, 0, 0.6, 1); }
 .dy-cover,
-.dy-left { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.dy-left { backface-visibility: hidden; -webkit-backface-visibility: hidden; isolation: isolate; }
 .dy-cover {
   position: absolute;
   inset: 0;
@@ -1958,8 +1958,7 @@ body.pad #game {
   display: block;
   width: 100%;
   height: 100%;
-  background: center / contain no-repeat;
-  mix-blend-mode: multiply;
+  background: center / contain no-repeat; /* PNG transparente: não precisa de mistura */
   opacity: 0.9;
   filter: saturate(0.85) contrast(1.05);
 }
