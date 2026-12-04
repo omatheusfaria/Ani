@@ -918,9 +918,11 @@ class Fishing extends Base {
     const P = this.park.pond;
     this.P = P;
     P.speed = 1.7;
-    for (const d of P.ducks.children) d.userData.caught = false;
+    // o pato pescado sai do grupo da piscina (vai para a vara): guarda todos para devolver no fim
+    this.ducks = [...P.ducks.children];
+    for (const d of this.ducks) d.userData.caught = false;
     this.caught = 0;
-    this.total = P.ducks.children.length; // o pato pescado sai do grupo: guarda o total
+    this.total = this.ducks.length;
     this.allCaught = false;
     this.time = TIME;
     const c = P.center;
@@ -970,10 +972,12 @@ class Fishing extends Base {
   cleanup() {
     this.root.remove(this.rod, this.line, this.hook, this.marker);
     this.P.speed = 1;
-    for (const d of this.P.ducks.children) {
+    // devolve TODOS os patinhos para a piscina (os pescados estavam fora do grupo e ficavam sumidos)
+    for (const d of this.ducks || this.P.ducks.children) {
       d.userData.caught = false;
       d.visible = true;
       if (d.parent !== this.P.ducks) this.P.ducks.attach(d);
+      d.rotation.z = 0;
       d.scale.setScalar(1);
     }
     this.cleanupFx();
